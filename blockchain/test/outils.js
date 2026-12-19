@@ -107,7 +107,43 @@ async function outilsCrypto() {
   return crypto;
 }
 
+// ---------------------------------------------------------------- une élection de Tétouan prête à voter
+
+const SK = [123456789n, 987654321n, 555555555n]; // morceaux de clé des 3 scrutateurs
+const SK_TOTAL = SK.reduce((a, b) => a + b, 0n); // PK = (sk1 + sk2 + sk3)·G
+const CASE_VIDE = [0n, 1n, 0n, 1n]; // total d'une case sans vote : A = B = (0, 1)
+
+// Électeurs de l'exemple : [cnie, secret]
+const ELECTEURS = [
+  [4702375052605404470n, 20261219n], // Awa, CNIE « AB123456 »
+  [4702375052605404471n, 31415926n],
+  [4702375052605404472n, 27182818n],
+];
+
+// Toutes les étapes précédentes, jusqu'à l'ouverture du vote (date de début atteinte)
+async function voteOuvert() {
+  const c = await deployerVotons();
+  const k = await outilsCrypto();
+  const election = await creer(c.factory, c.tetouan());
+
+  const scrutateurs = [c.s1, c.s2, c.s3];
+  for (let i = 0; i < 3; i++) await election.connect(scrutateurs[i]).publierCle(k.fois(SK[i], k.G), PREUVE_VIDE);
+  await election.ouvrirInscriptions();
+
+  for (const [cnie, secret] of ELECTEURS) await election.connect(c.agent).inscrire(k.hash(k.hash(cnie), k.hash(secret)));
+  await election.fermerInscriptions();
+  await election.connect(c.r1).validerListe();
+  await election.connect(c.r2).validerListe();
+  await time.increaseTo(c.tetouan().debutVote);
+
+  const pk = [...(await election.clePublique())];
+  const id = await election.id();
+  // Le nullifier de l'électeur n° e : Poseidon(secret, idElection) (partie 4)
+  const nullifier = (e) => k.hash(ELECTEURS[e][1], id);
+  return { ...c, k, election, pk, id, nullifier, scrutateurs, relayeur: c.autre };
+}
+
 module.exports = {
-  JOUR, CANDIDATS_TETOUAN, ETAPE, PREUVE_VIDE, P, L, NEUTRE,
-  deployerVotons, creer, outilsCrypto,
+  JOUR, CANDIDATS_TETOUAN, ETAPE, PREUVE_VIDE, P, L, NEUTRE, SK, SK_TOTAL, CASE_VIDE, ELECTEURS,
+  deployerVotons, creer, outilsCrypto, voteOuvert,
 };

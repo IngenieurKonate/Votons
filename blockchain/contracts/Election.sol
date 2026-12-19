@@ -9,8 +9,8 @@ import {BabyJub} from "./lib/BabyJub.sol";
 import {ArbreMerkle} from "./lib/ArbreMerkle.sol";
 
 /// @title Election : une élection Votons, de la création au résultat
-/// @notice Créée uniquement par ElectionFactory. Cette version va jusqu'à la fermeture du vote ;
-///         le dépouillement arrive à l'étape suivante du travail.
+/// @notice Créée uniquement par ElectionFactory. Elle suit les 6 étapes de la partie 6.1 :
+///         Creation, Inscriptions, Validation, Vote, Depouillement, Resultat.
 contract Election is IErreurs {
     using ArbreMerkle for ArbreMerkle.Arbre;
 
@@ -76,6 +76,14 @@ contract Election is IErreurs {
     // la courbe, donc aucune vraie somme ne peut valoir (0, 0). Cela évite d'écrire 20 fois « 1 »
     // à l'ouverture du vote, soit environ 400 000 gaz.
     uint256[4][10] private _totaux;
+
+    // Dépouillement (étape Depouillement)
+    mapping(address => bool) public aDeposePart;
+    uint256 private _nombreParts;
+    // Somme des parts déposées, case par case : D_1 + D_2 + D_3. Même règle que les totaux :
+    // (0, 0) se lit (0, 1). Chaque part reste lisible dans l'événement PartDeposee.
+    uint256[2][10] private _sommeParts;
+    uint256[] private _resultat;
 
     // ------------------------------------------------------------------ création
 
@@ -287,7 +295,69 @@ contract Election is IErreurs {
         _passerA(Etape.Depouillement);
     }
 
+    // ------------------------------------------------------------------ étape Depouillement
+
+    /// Un scrutateur dépose ses 10 parts D[i] = sk·A[i], avec la preuve qu'elles sont justes.
+    /// @dev Même circuit que pour la clé (decrypt.circom). Le contrat prend lui-même la clé du
+    ///      scrutateur et les totaux A : le scrutateur ne fournit que ses parts et la preuve.
+    function deposerPart(uint256[2][10] calldata parts, Preuve calldata preuve) external {
+        if (!_estScrutateur(msg.sender)) revert NonAutorise();
+        _exigerEtape(Etape.Depouillement);
+        if (aDeposePart[msg.sender]) revert DejaFait();
+
+        uint256[42] memory signaux;
+        signaux[0] = _cles[msg.sender][0];
+        signaux[1] = _cles[msg.sender][1];
+        for (uint256 i = 0; i < MAX_CASES; i++) {
+            (signaux[2 + 2 * i], signaux[3 + 2 * i]) = _lirePoint(_totaux[i][0], _totaux[i][1]); // A[i]
+            if (parts[i][0] >= BabyJub.Q || parts[i][1] >= BabyJub.Q) revert PreuveInvalide();
+            signaux[22 + 2 * i] = parts[i][0]; // D[i]
+            signaux[23 + 2 * i] = parts[i][1];
+        }
+        if (!verificateurDechiffrement.verifyProof(preuve.a, preuve.b, preuve.c, signaux)) {
+            revert PreuveInvalide();
+        }
+
+        aDeposePart[msg.sender] = true;
+        _nombreParts++;
+        for (uint256 i = 0; i < nbCases; i++) {
+            (uint256 x, uint256 y) = _lirePoint(_sommeParts[i][0], _sommeParts[i][1]);
+            (_sommeParts[i][0], _sommeParts[i][1]) = BabyJub.ajouter(x, y, parts[i][0], parts[i][1]);
+        }
+        emit PartDeposee(msg.sender, parts);
+    }
+
+    /// Publie le nombre de voix de chaque case. N'importe qui peut le faire, car le contrat vérifie
+    /// tout : voix[i]·G doit être égal au total déchiffré de la case i, et la somme des voix doit
+    /// être égale au nombre de votes. Le calcul de t (recherche parmi 0 à 8 192) se fait hors chaîne.
+    function publierResultat(uint256[] calldata voix) external {
+        _exigerEtape(Etape.Depouillement);
+        if (_nombreParts != _scrutateurs.length) revert PartsManquantes();
+        if (voix.length != nbCases) revert ResultatFaux();
+
+        uint256 somme = 0;
+        for (uint256 i = 0; i < nbCases; i++) {
+            if (voix[i] > nombreVotes) revert ResultatFaux(); // évite aussi tout dépassement dans la somme
+            somme += voix[i];
+            (uint256 totalX, uint256 totalY) = _totalDechiffre(i);
+            (uint256 voixX, uint256 voixY) = BabyJub.multiplier(voix[i], BabyJub.GX, BabyJub.GY);
+            if (totalX != voixX || totalY != voixY) revert ResultatFaux();
+        }
+        if (somme != nombreVotes) revert ResultatFaux();
+
+        _resultat = voix;
+        _passerA(Etape.Resultat);
+        emit ResultatPublie(voix);
+    }
+
     // ------------------------------------------------------------------ outils internes
+
+    /// t·G de la case i : somme des B - (D_1 + D_2 + D_3).
+    function _totalDechiffre(uint256 i) private view returns (uint256, uint256) {
+        (uint256 bx, uint256 by) = _lirePoint(_totaux[i][2], _totaux[i][3]);
+        (uint256 dx, uint256 dy) = _lirePoint(_sommeParts[i][0], _sommeParts[i][1]);
+        return BabyJub.soustraire(bx, by, dx, dy);
+    }
 
     /// Une case jamais touchée (0, 0) vaut le point neutre (0, 1).
     function _lirePoint(uint256 x, uint256 y) private pure returns (uint256, uint256) {
@@ -362,5 +432,19 @@ contract Election is IErreurs {
             (totaux[i][0], totaux[i][1]) = _lirePoint(_totaux[i][0], _totaux[i][1]);
             (totaux[i][2], totaux[i][3]) = _lirePoint(_totaux[i][2], _totaux[i][3]);
         }
+    }
+
+    /// Les points t·G des 10 cases, quand toutes les parts sont déposées. C'est à partir d'eux que
+    /// l'on cherche t, le nombre de voix, avant d'appeler publierResultat.
+    function totauxDechiffres() external view returns (uint256[2][10] memory totaux) {
+        if (_nombreParts != _scrutateurs.length) revert PartsManquantes();
+        for (uint256 i = 0; i < MAX_CASES; i++) {
+            (totaux[i][0], totaux[i][1]) = _totalDechiffre(i);
+        }
+    }
+
+    /// Les voix par case, vide tant que le résultat n'est pas publié.
+    function resultat() external view returns (uint256[] memory) {
+        return _resultat;
     }
 }
