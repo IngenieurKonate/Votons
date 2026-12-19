@@ -1,46 +1,16 @@
 // Étape 3 : créer une élection avec ElectionFactory, et refuser tout paramètre incorrect.
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
-const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers");
+const { loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
+const { JOUR, CANDIDATS_TETOUAN, ETAPE, deployerVotons, creer } = require("./outils");
 
-const JOUR = 24 * 60 * 60;
-const CANDIDATS_TETOUAN = ["Yassine A.", "Salma T.", "Omar B.", "Nadia K."];
-const ETAPE = { Creation: 0n };
-
-async function deployer() {
-  const [admin, agent, r1, r2, r3, s1, s2, s3, autre] = await ethers.getSigners();
-  const fauxVote = await ethers.deployContract("FauxVerificateurVote");
-  const fauxDechiffrement = await ethers.deployContract("FauxVerificateurDechiffrement");
-  const factory = await ethers.deployContract("ElectionFactory", [fauxVote, fauxDechiffrement]);
-
-  const maintenant = await time.latest();
-  // Paramètres de la démo de Tétouan, avec 3 scrutateurs
-  const tetouan = () => ({
-    nom: "Élection du maire de Tétouan",
-    candidats: [...CANDIDATS_TETOUAN],
-    agent: agent.address,
-    responsables: [r1.address, r2.address, r3.address],
-    scrutateurs: [s1.address, s2.address, s3.address],
-    debutVote: maintenant + JOUR,
-    finVote: maintenant + 3 * JOUR,
-  });
-
-  return { factory, fauxVote, fauxDechiffrement, tetouan, maintenant, admin, agent, r1, r2, r3, s1, s2, s3, autre };
-}
-
-// Crée l'élection et renvoie le contrat Election correspondant
-async function creer(factory, parametres, signataire) {
-  const appelant = signataire ? factory.connect(signataire) : factory;
-  const adresse = await appelant.creerElection.staticCall(parametres);
-  await (await appelant.creerElection(parametres)).wait();
-  return ethers.getContractAt("Election", adresse);
-}
+const deployer = deployerVotons;
 
 describe("Étape 3 : création d'une élection", function () {
   describe("ElectionFactory", function () {
     it("refuse d'être déployée sans les deux vérificateurs", async function () {
-      const { fauxVote } = await loadFixture(deployer);
-      const Factory = await ethers.getContractFactory("ElectionFactory");
+      const { fauxVote, bibliotheques } = await loadFixture(deployer);
+      const Factory = await ethers.getContractFactory("ElectionFactory", { libraries: bibliotheques });
       await expect(Factory.deploy(fauxVote, ethers.ZeroAddress)).to.be.revertedWithCustomError(
         Factory,
         "ParametresInvalides",
@@ -87,14 +57,12 @@ describe("Étape 3 : création d'une élection", function () {
     });
 
     it("ne reconnaît pas une élection déployée en dehors d'elle", async function () {
-      const { factory, fauxVote, fauxDechiffrement, tetouan, admin } = await loadFixture(deployer);
-      const intruse = await ethers.deployContract("Election", [
-        99,
-        admin.address,
-        tetouan(),
-        fauxVote,
-        fauxDechiffrement,
-      ]);
+      const { factory, fauxVote, fauxDechiffrement, bibliotheques, tetouan, admin } = await loadFixture(deployer);
+      const intruse = await ethers.deployContract(
+        "Election",
+        [99, admin.address, tetouan(), fauxVote, fauxDechiffrement],
+        { libraries: bibliotheques },
+      );
       expect(await factory.estElection(await intruse.getAddress())).to.equal(false);
       expect(await factory.estElection(admin.address)).to.equal(false);
     });
