@@ -49,4 +49,65 @@ async function creer(factory, parametres, signataire) {
   return ethers.getContractAt("Election", adresse);
 }
 
-module.exports = { JOUR, CANDIDATS_TETOUAN, ETAPE, PREUVE_VIDE, deployerVotons, creer };
+// ---------------------------------------------------------------- calculs de l'électeur et des scrutateurs
+// Ces calculs seront faits par le navigateur (Bachirou) et par les circuits (Michel). Ici, ils servent
+// à fabriquer de vrais bulletins chiffrés pour tester le contrat, avec circomlibjs comme référence.
+
+const { randomBytes } = require("crypto");
+const { buildBabyjub, buildPoseidon } = require("circomlibjs");
+
+const P = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
+const L = 2736030358979909402780800718157159386076813972158567259200215660948447373041n;
+const NEUTRE = [0n, 1n];
+
+let crypto; // construit une seule fois
+
+async function outilsCrypto() {
+  if (crypto) return crypto;
+  const babyJub = await buildBabyjub();
+  const poseidon = await buildPoseidon();
+  const F = babyJub.F;
+
+  const versNombres = (p) => [F.toObject(p[0]), F.toObject(p[1])];
+  const versCircom = ([x, y]) => [F.e(x), F.e(y)];
+  const G = versNombres(babyJub.Base8);
+  const fois = (k, point) => versNombres(babyJub.mulPointEscalar(versCircom(point), k));
+  const plus = (p1, p2) => versNombres(babyJub.addPoint(versCircom(p1), versCircom(p2)));
+  const moins = (p1, [x, y]) => plus(p1, [(P - x) % P, y]);
+  const hash = (...entrees) => F.toObject(poseidon(entrees));
+  const aleatoire = () => (BigInt("0x" + randomBytes(32).toString("hex")) % (L - 1n)) + 1n; // entre 1 et L - 1
+
+  // Bulletin pour la case `choix` : A_i = r_i·G et B_i = v_i·G + r_i·PK, pour les 10 cases (partie 4)
+  function chiffrer(pk, choix) {
+    const bulletin = [];
+    for (let i = 0; i < 10; i++) {
+      const r = aleatoire();
+      const A = fois(r, G);
+      const B = plus(i === choix ? G : NEUTRE, fois(r, pk));
+      bulletin.push([A[0], A[1], B[0], B[1]]);
+    }
+    return bulletin;
+  }
+
+  // Déchiffre les totaux avec la somme des clés secrètes : t·G = B - sk·A, puis cherche t
+  function dechiffrer(totaux, nbCases, skTotal, maximum = 100) {
+    const voix = [];
+    for (let i = 0; i < nbCases; i++) {
+      const [ax, ay, bx, by] = totaux[i];
+      const tG = moins([bx, by], fois(skTotal % L, [ax, ay]));
+      let t = 0;
+      while (t <= maximum && fois(BigInt(t), G).some((c, k) => c !== tG[k])) t++;
+      if (t > maximum) throw new Error(`case ${i} : pas de t trouvé`);
+      voix.push(t);
+    }
+    return voix;
+  }
+
+  crypto = { G, fois, plus, moins, hash, aleatoire, chiffrer, dechiffrer };
+  return crypto;
+}
+
+module.exports = {
+  JOUR, CANDIDATS_TETOUAN, ETAPE, PREUVE_VIDE, P, L, NEUTRE,
+  deployerVotons, creer, outilsCrypto,
+};

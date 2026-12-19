@@ -9,8 +9,8 @@ import {BabyJub} from "./lib/BabyJub.sol";
 import {ArbreMerkle} from "./lib/ArbreMerkle.sol";
 
 /// @title Election : une élection Votons, de la création au résultat
-/// @notice Créée uniquement par ElectionFactory. Cette version va jusqu'à la validation de la
-///         liste ; le vote et le dépouillement arrivent aux étapes suivantes du travail.
+/// @notice Créée uniquement par ElectionFactory. Cette version va jusqu'à la fermeture du vote ;
+///         le dépouillement arrive à l'étape suivante du travail.
 contract Election is IErreurs {
     using ArbreMerkle for ArbreMerkle.Arbre;
 
@@ -67,6 +67,15 @@ contract Election is IErreurs {
     // Validation de la liste (étape Validation)
     uint256 public nombreValidations;
     mapping(address => bool) public aValide;
+
+    // Vote (étape Vote)
+    mapping(uint256 => bool) public nullifierUtilise;
+    uint256 public nombreVotes;
+    // Totaux chiffrés des 10 cases : [Ax, Ay, Bx, By]. Une case jamais touchée contient (0, 0),
+    // la valeur par défaut de Solidity : on la lit comme le point neutre (0, 1). (0, 0) n'est pas sur
+    // la courbe, donc aucune vraie somme ne peut valoir (0, 0). Cela évite d'écrire 20 fois « 1 »
+    // à l'ouverture du vote, soit environ 400 000 gaz.
+    uint256[4][10] private _totaux;
 
     // ------------------------------------------------------------------ création
 
@@ -224,7 +233,66 @@ contract Election is IErreurs {
         if (nombreValidations == SEUIL_RESPONSABLES) _passerA(Etape.Vote);
     }
 
+    // ------------------------------------------------------------------ étape Vote
+
+    /// Ajoute un vote chiffré aux totaux, si la preuve est valide. N'importe qui peut l'envoyer :
+    /// en pratique c'est le relayeur, pour que l'adresse de l'électeur n'apparaisse jamais.
+    /// @param nullifier Poseidon(secret, idElection) : le même électeur donne toujours le même
+    /// @param bulletin les 10 cases chiffrées [Ax, Ay, Bx, By], y compris les cases non utilisées
+    function voter(Preuve calldata preuve, uint256 nullifier, uint256[4][10] calldata bulletin) external {
+        _exigerEtape(Etape.Vote);
+        if (block.timestamp < debutVote || block.timestamp >= finVote) revert VoteFerme();
+        // nullifier + p donnerait la même preuve mais un nouveau nullifier : on refuse tout nombre ≥ p
+        if (nullifier >= BabyJub.Q) revert PreuveInvalide();
+        if (nullifierUtilise[nullifier]) revert DoubleVote();
+
+        // Les 46 données publiques, dans l'ordre de la partie 5.1. Racine, numéro, nombre de cases
+        // et PK viennent de la mémoire du contrat, jamais de celui qui envoie le vote.
+        uint256[46] memory signaux;
+        signaux[0] = _arbre.racine();
+        signaux[1] = id;
+        signaux[2] = nbCases;
+        signaux[3] = nullifier;
+        signaux[4] = _clePublique[0];
+        signaux[5] = _clePublique[1];
+        for (uint256 i = 0; i < MAX_CASES; i++) {
+            for (uint256 j = 0; j < 4; j++) {
+                if (bulletin[i][j] >= BabyJub.Q) revert PreuveInvalide();
+                signaux[6 + 4 * i + j] = bulletin[i][j];
+            }
+        }
+        if (!verificateurVote.verifyProof(preuve.a, preuve.b, preuve.c, signaux)) revert PreuveInvalide();
+
+        nullifierUtilise[nullifier] = true;
+        nombreVotes++;
+
+        // Addition homomorphe : total A += A du bulletin, total B += B du bulletin, case par case.
+        // Seules les cases utilisées sont additionnées ; les autres restent à (0, 1).
+        for (uint256 i = 0; i < nbCases; i++) {
+            uint256[4] storage total = _totaux[i];
+            (uint256 ax, uint256 ay) = _lirePoint(total[0], total[1]);
+            (uint256 bx, uint256 by) = _lirePoint(total[2], total[3]);
+            (total[0], total[1]) = BabyJub.ajouter(ax, ay, bulletin[i][0], bulletin[i][1]);
+            (total[2], total[3]) = BabyJub.ajouter(bx, by, bulletin[i][2], bulletin[i][3]);
+        }
+
+        emit VoteAccepte(nullifier, bulletin);
+    }
+
+    /// Arrête le vote. L'admin peut fermer quand il veut ; après finVote, n'importe qui peut fermer,
+    /// pour que le résultat ne dépende pas de l'admin. Un vote fermé ne se rouvre jamais.
+    function fermerVote() external {
+        _exigerEtape(Etape.Vote);
+        if (msg.sender != admin && block.timestamp < finVote) revert VoteEncoreOuvert();
+        _passerA(Etape.Depouillement);
+    }
+
     // ------------------------------------------------------------------ outils internes
+
+    /// Une case jamais touchée (0, 0) vaut le point neutre (0, 1).
+    function _lirePoint(uint256 x, uint256 y) private pure returns (uint256, uint256) {
+        return (x == 0 && y == 0) ? (0, 1) : (x, y);
+    }
 
     function _exigerEtape(Etape attendue) private view {
         if (etape != attendue) revert MauvaiseEtape();
@@ -286,5 +354,13 @@ contract Election is IErreurs {
     /// Clé d'un scrutateur, [0, 0] si elle n'est pas publiée.
     function clePubliqueDe(address scrutateur) external view returns (uint256[2] memory) {
         return _cles[scrutateur];
+    }
+
+    /// Les 10 totaux chiffrés [Ax, Ay, Bx, By]. Une case sans vote vaut (0, 1) pour A et pour B.
+    function totauxChiffres() external view returns (uint256[4][10] memory totaux) {
+        for (uint256 i = 0; i < MAX_CASES; i++) {
+            (totaux[i][0], totaux[i][1]) = _lirePoint(_totaux[i][0], _totaux[i][1]);
+            (totaux[i][2], totaux[i][3]) = _lirePoint(_totaux[i][2], _totaux[i][3]);
+        }
     }
 }
