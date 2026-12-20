@@ -1,0 +1,249 @@
+{
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "contract IVerificateurVote",
+          "name": "verificateurVote_",
+          "type": "address"
+        },
+        {
+          "internalType": "contract IVerificateurDechiffrement",
+          "name": "verificateurDechiffrement_",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "ClesManquantes",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "DejaFait",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "DejaInscrit",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "DoubleVote",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ListePleine",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MauvaiseEtape",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NonAutorise",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ParametresInvalides",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "PartsManquantes",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "PreuveInvalide",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ResultatFaux",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "VoteEncoreOuvert",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "VoteFerme",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "adresse",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "admin",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "nom",
+          "type": "string"
+        }
+      ],
+      "name": "ElectionCreee",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "string",
+              "name": "nom",
+              "type": "string"
+            },
+            {
+              "internalType": "string[]",
+              "name": "candidats",
+              "type": "string[]"
+            },
+            {
+              "internalType": "address",
+              "name": "agent",
+              "type": "address"
+            },
+            {
+              "internalType": "address[3]",
+              "name": "responsables",
+              "type": "address[3]"
+            },
+            {
+              "internalType": "address[]",
+              "name": "scrutateurs",
+              "type": "address[]"
+            },
+            {
+              "internalType": "uint64",
+              "name": "debutVote",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint64",
+              "name": "finVote",
+              "type": "uint64"
+            }
+          ],
+          "internalType": "struct Parametres",
+          "name": "p",
+          "type": "tuple"
+        }
+      ],
+      "name": "creerElection",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "elections",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "estElection",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "nombreElections",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "verificateurDechiffrement",
+      "outputs": [
+        {
+          "internalType": "contract IVerificateurDechiffrement",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "verificateurVote",
+      "outputs": [
+        {
+          "internalType": "contract IVerificateurVote",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ]
+}
