@@ -34,6 +34,9 @@
     "site:build": "vite build app",
     "site:test": "vitest run --root app",
     "relayeur": "node relayer/serveur.js",
-    "relayeur:test": "vitest run --root relayer"
+    "relayeur:test": "vitest run --root relayer",
+    "circuits:test": "mocha \"circuits/test/*.test.mjs\"",
+    "circuits:preparer": "node circuits/scripts/preparer.mjs",
+    "tests:complets": "cd blockchain && hardhat test ../tests_complets/jalon1.test.js"
   }
 }

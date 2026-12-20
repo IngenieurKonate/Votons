@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { P } from "../src/services/calculs";
+import { calculerParts, chiffrerCase, clePublique, P } from "../src/services/calculs";
+import { cleExemple } from "../src/services/donneesFictives";
 import { ETAPE } from "../src/services/etapes";
 import { exempleTetouan } from "../src/services/exempleTetouan";
 import { enSecondes, verifierSaisie, versParametres } from "../src/services/formulaireElection";
+import { compterVoix } from "../src/services/resultat";
 
 // Chaque test repart d'un contrat neuf, sans l'attente qui imite la blockchain
 let contrat, utiliserCompte;
@@ -26,7 +28,18 @@ const DEPOUILLEMENT = 5;
 
 const INCONNU = "0x000000000000000000000000000000000000dEaD";
 const lire = (id) => contrat.lireElection(id);
-const bulletin = (n) => Array.from({ length: 10 }, (_, i) => (i === n ? 1 : 0));
+// De petits nombres à la place du hasard, pour des tests rapides
+const bulletin = (n, { clePublique }) =>
+  Array.from({ length: 10 }, (_, i) => chiffrerCase(i === n ? 1 : 0, i + 2, clePublique));
+
+const parts = async (id, sk) => calculerParts(sk, (await lire(id)).totaux);
+const voixDe = async (id) => compterVoix(await lire(id), await contrat.totauxDechiffres(id));
+
+// Les 3 scrutateurs d'exemple envoient leur part
+async function depouiller(id, scrutateurs) {
+  for (const s of scrutateurs)
+    await agirAvec(s, "deposerPart", id, await parts(id, cleExemple(s)));
+}
 
 // Fait une action avec un compte : agirAvec(adresse, "inscrire", id, feuille)
 function agirAvec(compte, action, ...parametres) {
@@ -124,19 +137,25 @@ test("la 2e validation ouvre le vote, et un responsable ne compte qu'une fois", 
 
 describe("vote", () => {
   test("compte le vote dans la bonne case, et refuse le deuxième", async () => {
-    const vote = { nullifier: 7n, bulletin: bulletin(1) };
-    const avant = (await lire(VOTE)).totaux;
+    const election = await lire(VOTE);
+    const vote = { nullifier: 7n, bulletin: bulletin(1, election) };
     await contrat.envoyerVote(VOTE, vote);
-    expect((await lire(VOTE)).totaux).toEqual(avant.with(1, avant[1] + 1));
     await expect(contrat.envoyerVote(VOTE, vote)).rejects.toThrow("DoubleVote");
     expect((await lire(VOTE)).nombreVotes).toBe(18);
+    // Une case non utilisée reste vide, comme dans le vrai contrat
+    expect((await lire(VOTE)).totaux[5]).toEqual(election.totaux[5]);
+
+    await agirAvec(election.admin, "fermerVote", VOTE);
+    await depouiller(VOTE, election.scrutateurs);
+    expect(await voixDe(VOTE)).toEqual([5, 8, 2, 2, 1]); // 7 voix au départ dans la case 1
   });
 
   test("la date de début est comprise, la date de fin ne l'est pas", async () => {
-    const { debutVote, finVote } = await lire(VOTE);
+    const election = await lire(VOTE);
+    const { debutVote, finVote } = election;
     const voterLe = (secondes, nullifier) => {
       vi.useFakeTimers({ toFake: ["Date"], now: secondes * 1000 });
-      return contrat.envoyerVote(VOTE, { nullifier, bulletin: bulletin(0) });
+      return contrat.envoyerVote(VOTE, { nullifier, bulletin: bulletin(0, election) });
     };
     await expect(voterLe(debutVote - 1, 1n)).rejects.toThrow("VoteFerme");
     await voterLe(debutVote, 2n);
@@ -146,16 +165,20 @@ describe("vote", () => {
 });
 
 test("le résultat attend toutes les parts et refuse de faux chiffres", async () => {
-  const { scrutateurs, totaux } = await lire(DEPOUILLEMENT);
-  await agirAvec(scrutateurs[0], "deposerPart", DEPOUILLEMENT);
-  await expect(contrat.deposerPart(DEPOUILLEMENT)).rejects.toThrow("DejaFait");
-  await agirAvec(scrutateurs[1], "deposerPart", DEPOUILLEMENT);
-  await expect(contrat.lireTotaux(DEPOUILLEMENT)).rejects.toThrow("PartsManquantes");
-  await expect(contrat.publierResultat(DEPOUILLEMENT, totaux)).rejects.toThrow("PartsManquantes");
-  await agirAvec(scrutateurs[2], "deposerPart", DEPOUILLEMENT);
-  await expect(contrat.publierResultat(DEPOUILLEMENT, [18, 16, 2])).rejects.toThrow("ResultatFaux");
-  await contrat.publierResultat(DEPOUILLEMENT, await contrat.lireTotaux(DEPOUILLEMENT));
-  expect(await lire(DEPOUILLEMENT)).toMatchObject({ etape: ETAPE.RESULTAT, resultat: totaux });
+  const { scrutateurs } = await lire(DEPOUILLEMENT);
+  const publier = (voix) => contrat.publierResultat(DEPOUILLEMENT, voix);
+  await depouiller(DEPOUILLEMENT, scrutateurs.slice(0, 2));
+  await expect(contrat.deposerPart(DEPOUILLEMENT, [])).rejects.toThrow("DejaFait");
+  await expect(contrat.totauxDechiffres(DEPOUILLEMENT)).rejects.toThrow("PartsManquantes");
+  await expect(publier([17, 17, 2])).rejects.toThrow("PartsManquantes");
+  await depouiller(DEPOUILLEMENT, scrutateurs.slice(2));
+  await expect(publier([18, 16, 2])).rejects.toThrow("ResultatFaux");
+  await expect(publier([17, 17, 3])).rejects.toThrow("ResultatFaux");
+  await publier(await voixDe(DEPOUILLEMENT));
+  expect(await lire(DEPOUILLEMENT)).toMatchObject({
+    etape: ETAPE.RESULTAT,
+    resultat: [17, 17, 2],
+  });
 });
 
 test("une élection complète, de la création au résultat, avec 1 scrutateur et 3 votes", async () => {
@@ -167,17 +190,18 @@ test("une élection complète, de la création au résultat, avec 1 scrutateur e
   const { id } = await contrat.creerElection(p);
   const admin = contrat.COMPTE_FICTIF;
 
-  await agirAvec(p.scrutateurs[0], "publierCle", id, [1n, 2n]);
+  const sk = 123n;
+  await agirAvec(p.scrutateurs[0], "publierCle", id, clePublique(sk));
   await agirAvec(admin, "ouvrirInscriptions", id);
   for (const feuille of [11n, 12n, 13n, 14n]) await agirAvec(p.agent, "inscrire", id, feuille);
   await agirAvec(admin, "fermerInscriptions", id);
   await agirAvec(p.responsables[0], "validerListe", id);
   await agirAvec(p.responsables[2], "validerListe", id);
   for (const [nullifier, choix] of [[1n, 1], [2n, 4], [3n, 1]])
-    await contrat.envoyerVote(id, { nullifier, bulletin: bulletin(choix) });
+    await contrat.envoyerVote(id, { nullifier, bulletin: bulletin(choix, await lire(id)) });
   await agirAvec(admin, "fermerVote", id);
-  await agirAvec(p.scrutateurs[0], "deposerPart", id);
-  await contrat.publierResultat(id, await contrat.lireTotaux(id));
+  await agirAvec(p.scrutateurs[0], "deposerPart", id, await parts(id, sk));
+  await contrat.publierResultat(id, await voixDe(id));
 
   expect(await lire(id)).toMatchObject({
     etape: ETAPE.RESULTAT,

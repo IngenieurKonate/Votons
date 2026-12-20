@@ -1,6 +1,14 @@
 // Fausses élections, une par étape, pour construire le site sans attendre les contrats.
 // Les noms des champs sont ceux des lectures du contrat (contrat_interface.md, partie 6.5).
-import { calculerFeuille, clePublique, empreinteSecret, encoderCnie } from "./calculs";
+import {
+  additionnerCles,
+  calculerFeuille,
+  chiffrerCase,
+  clePublique,
+  empreinteSecret,
+  encoderCnie,
+  NEUTRE,
+} from "./calculs";
 import { ETAPE } from "./etapes";
 
 const JOUR = 24 * 60 * 60;
@@ -21,12 +29,13 @@ export const cleExemple = (scrutateur) => BigInt(scrutateur);
 
 // Les compteurs se déduisent des listes : on les recalcule à chaque changement
 export function completer(election) {
+  const cles = Object.values(election.cles);
   return {
     ...election,
-    nombreCles: Object.keys(election.cles).length,
+    nombreCles: cles.length,
+    clePublique: additionnerCles(cles).map(String),
     nombreInscrits: election.feuilles.length,
     nombreValidations: election.valides.length,
-    nombreVotes: election.totaux.reduce((a, b) => a + b, 0),
   };
 }
 
@@ -45,30 +54,38 @@ export function creerDonnees(id, champs) {
     feuilles: [], // empreintes des inscrits
     valides: [], // responsables qui ont validé la liste
     nullifiers: [], // jetons des électeurs qui ont voté
-    parts: [], // scrutateurs qui ont envoyé leur part
+    parts: {}, // adresse du scrutateur -> ses 10 parts de déchiffrement
     resultat: null,
     ...champs,
     candidats,
     nbCases: candidats.length,
-    // Voix par case. Le vrai contrat ne connaît que des totaux chiffrés : ne jamais les afficher.
-    totaux: champs.totaux ?? candidats.map(() => 0),
+    nombreVotes: 0,
+    // 10 cases chiffrées [Ax, Ay, Bx, By] : le contrat ne connaît jamais les voix avant la fin
+    totaux: Array.from({ length: 10 }, () => [...NEUTRE, ...NEUTRE].map(String)),
   });
 }
 
-function creerExemple(id, { inscrits = 0, avecAwa, validations = 0, ...champs }) {
+// `voix` : nombre de voix par case, chiffrées ici comme si les électeurs avaient voté
+function creerExemple(id, { inscrits = 0, avecAwa, validations = 0, voix = [], ...champs }) {
   const modele = creerDonnees(id, champs);
   const feuilles = Array.from({ length: inscrits }, (_, i) =>
     String(calculerFeuille(id, BigInt(i))),
   );
   if (avecAwa) feuilles[inscrits - 1] = FEUILLE_AWA;
-  return completer({
+  const exemple = completer({
     ...modele,
     cles: Object.fromEntries(
       modele.scrutateurs.map((s) => [s, clePublique(cleExemple(s)).map(String)]),
     ),
     feuilles,
     valides: modele.responsables.slice(0, validations),
+    nombreVotes: voix.reduce((a, b) => a + b, 0),
   });
+  // De petits nombres à la place du hasard : c'est rapide, et ce ne sont que des exemples
+  const totaux = exemple.totaux.map((vide, i) =>
+    voix[i] === undefined ? vide : chiffrerCase(voix[i], i + 1, exemple.clePublique).map(String),
+  );
+  return { ...exemple, totaux };
 }
 
 export const creerElectionsFictives = () => [
@@ -81,7 +98,7 @@ export const creerElectionsFictives = () => [
     inscrits: 20,
     avecAwa: true,
     validations: 2,
-    totaux: [5, 7, 2, 2, 1],
+    voix: [5, 7, 2, 2, 1],
   }),
   creerExemple(2, {
     nom: "Bureau du club de robotique",
@@ -116,7 +133,7 @@ export const creerElectionsFictives = () => [
     finVote: dansJours(-1),
     inscrits: 42,
     validations: 2,
-    totaux: [17, 17, 2],
+    voix: [17, 17, 2],
   }),
   creerExemple(6, {
     nom: "Représentants du personnel",
@@ -126,7 +143,7 @@ export const creerElectionsFictives = () => [
     finVote: dansJours(-9),
     inscrits: 20,
     validations: 2,
-    totaux: [6, 9, 2, 2, 1],
+    voix: [6, 9, 2, 2, 1],
     resultat: [6, 9, 2, 2, 1],
   }),
 ];

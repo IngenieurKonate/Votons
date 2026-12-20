@@ -1,14 +1,14 @@
 // Imite les contrats et le relayeur, avec les mêmes règles et les mêmes erreurs
 // (contrat_interface.md, parties 6.4 et 8). Les élections restent dans l'onglet du navigateur,
 // même après un rechargement. `recommencer` remet celles de départ.
-import { P } from "./calculs";
+import { additionner, memePoint, multiplier, G, P, retirerParts } from "./calculs";
 import { compteActif } from "./compte";
 import { completer, creerDonnees, creerElectionsFictives } from "./donneesFictives";
 import { ETAPE } from "./etapes";
 
 const MAX_ELECTEURS = 8192;
 const SEUIL_RESPONSABLES = 2;
-const MEMOIRE = "votons-elections-fictives";
+const MEMOIRE = "votons-elections-fictives-2"; // à changer si la forme des données change
 const stockage = typeof window === "undefined" ? null : window.sessionStorage;
 
 // Compte qui crée les élections en mode essai
@@ -103,6 +103,9 @@ export const validerListe = (id) =>
     return { valides, etape: valides.length >= SEUIL_RESPONSABLES ? ETAPE.VOTE : e.etape };
   });
 
+const ajouterCase = ([ax, ay, bx, by], [cx, cy, dx, dy]) =>
+  [...additionner([ax, ay], [cx, cy]), ...additionner([bx, by], [dx, dy])].map(String);
+
 // Le relayeur transmet le vote : le contrat ne vérifie donc pas le compte
 export const envoyerVote = (id, { nullifier, bulletin }) =>
   agir(id, ETAPE.VOTE, null, (e) => {
@@ -111,7 +114,9 @@ export const envoyerVote = (id, { nullifier, bulletin }) =>
     exiger(!e.nullifiers.includes(String(nullifier)), "DoubleVote");
     return {
       nullifiers: [...e.nullifiers, String(nullifier)],
-      totaux: e.totaux.map((total, i) => total + bulletin[i]),
+      nombreVotes: e.nombreVotes + 1,
+      // Addition des votes sans les ouvrir, dans les cases utilisées
+      totaux: e.totaux.map((total, i) => (i < e.nbCases ? ajouterCase(total, bulletin[i]) : total)),
     };
   });
 
@@ -121,22 +126,26 @@ export const fermerVote = (id) =>
     return { etape: ETAPE.DEPOUILLEMENT };
   });
 
-export const deposerPart = (id) =>
+export const deposerPart = (id, parts) =>
   agir(id, ETAPE.DEPOUILLEMENT, scrutateurs, (e, compte) => {
-    exiger(!e.parts.includes(compte), "DejaFait");
-    return { parts: [...e.parts, compte] };
+    exiger(!e.parts[compte], "DejaFait");
+    return { parts: { ...e.parts, [compte]: parts.map((point) => point.map(String)) } };
   });
 
-// Les totaux ne peuvent être lus qu'une fois toutes les parts envoyées
-export async function lireTotaux(id) {
-  const election = await lireElection(id);
-  exiger(election.parts.length === election.scrutateurs.length, "PartsManquantes");
-  return election.totaux;
+// Les points t·G, où t est le nombre de voix : lisibles quand toutes les parts sont envoyées
+function dechiffrerTotaux(e) {
+  const parts = Object.values(e.parts);
+  exiger(parts.length === e.scrutateurs.length, "PartsManquantes");
+  return e.totaux.map((total, i) => retirerParts(total, parts.map((part) => part[i])));
 }
+
+export const totauxDechiffres = async (id) => dechiffrerTotaux(await lireElection(id));
 
 export const publierResultat = (id, voix) =>
   agir(id, ETAPE.DEPOUILLEMENT, null, (e) => {
-    exiger(e.parts.length === e.scrutateurs.length, "PartsManquantes");
-    exiger(voix.length === e.nbCases && voix.every((v, i) => v === e.totaux[i]), "ResultatFaux");
+    const points = dechiffrerTotaux(e);
+    exiger(voix.length === e.nbCases, "ResultatFaux");
+    exiger(voix.reduce((a, b) => a + b, 0) === e.nombreVotes, "ResultatFaux");
+    exiger(voix.every((v, i) => memePoint(multiplier(v, G), points[i])), "ResultatFaux");
     return { resultat: voix, etape: ETAPE.RESULTAT };
   });

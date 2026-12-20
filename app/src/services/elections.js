@@ -12,12 +12,12 @@ export {
   fermerVote,
   inscrire,
   lireElection,
-  lireTotaux,
   listerElections,
   ouvrirInscriptions,
   publierCle,
   publierResultat,
   recommencer,
+  totauxDechiffres,
   validerListe,
 } from "./contratFictif";
 

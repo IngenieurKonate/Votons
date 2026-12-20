@@ -7,168 +7,170 @@ include "circomlib/circuits/escalarmulany.circom";
 include "circomlib/circuits/escalarmulfix.circom";
 include "circomlib/circuits/comparators.circom";
 
-// Votons : gabarits du circuit de vote (sans main)
-//  1. leaf = Poseidon(Poseidon(cnie), Poseidon(s)) appartient a l'arbre de racine root
-//  2. nullifier = Poseidon(s, electionId)
-//  3. exactement UNE case vaut 1, les autres 0, aucune case >= nbSlots n'est remplie
-//  4. chaque case i est chiffree : C1_i = r_i*G ; C2_i = v_i*G + r_i*PK
-// G = Base8 de Baby Jubjub.
+// Votons : les briques du circuit de vote (contrat d'interface, partie 5.1).
+// Le circuit vérifie :
+//  1. la feuille Poseidon(Poseidon(cnie), Poseidon(secret)) mène à la racine publique ;
+//  2. nullifier = Poseidon(secret, idElection) ;
+//  3. chaque choix vaut 0 ou 1, et leur somme vaut 1 ;
+//  4. les cases à partir de nbCases valent 0 ;
+//  5. les 10 cases sont chiffrées avec pk : A = alea·G et B = choix·G + alea·pk ;
+//  6. chaque direction vaut 0 ou 1.
+// G est le point BASE8 de Baby Jubjub.
 
-// Un niveau de l'arbre de Merkle : pathIndex = 1 si le noeud courant est a DROITE.
-template MerkleLevel() {
-    signal input cur;
-    signal input sibling;
-    signal input pathIndex;
-    signal output out;
+// Un niveau de l'arbre : direction = 1 si le nœud courant est à DROITE de son voisin.
+template NiveauArbre() {
+    signal input noeud;
+    signal input voisin;
+    signal input direction;
+    signal output parent;
 
-    pathIndex * (pathIndex - 1) === 0;
+    direction * (direction - 1) === 0; // règle 6
 
-    signal t;
-    t <== pathIndex * (sibling - cur);
+    // Si direction = 1, on échange le nœud et son voisin, sans « if » (interdit dans un circuit)
+    signal ecart;
+    ecart <== direction * (voisin - noeud);
     component h = Poseidon(2);
-    h.inputs[0] <== cur + t;
-    h.inputs[1] <== sibling - t;
-    out <== h.out;
+    h.inputs[0] <== noeud + ecart;
+    h.inputs[1] <== voisin - ecart;
+    parent <== h.out;
 }
 
-template MerkleProof(depth) {
-    signal input leaf;
-    signal input pathElements[depth];
-    signal input pathIndices[depth];
-    signal output root;
+template CheminArbre(profondeur) {
+    signal input feuille;
+    signal input voisins[profondeur];
+    signal input directions[profondeur];
+    signal output racine;
 
-    component lv[depth];
-    signal cur[depth + 1];
-    cur[0] <== leaf;
-    for (var i = 0; i < depth; i++) {
-        lv[i] = MerkleLevel();
-        lv[i].cur <== cur[i];
-        lv[i].sibling <== pathElements[i];
-        lv[i].pathIndex <== pathIndices[i];
-        cur[i + 1] <== lv[i].out;
+    component niveau[profondeur];
+    signal noeud[profondeur + 1];
+    noeud[0] <== feuille;
+    for (var i = 0; i < profondeur; i++) {
+        niveau[i] = NiveauArbre();
+        niveau[i].noeud <== noeud[i];
+        niveau[i].voisin <== voisins[i];
+        niveau[i].direction <== directions[i];
+        noeud[i + 1] <== niveau[i].parent;
     }
-    root <== cur[depth];
+    racine <== noeud[profondeur];
 }
 
-// Chiffrement ElGamal dans l'exposant d'un bit v : (r*G, v*G + r*PK)
-template EncryptBit() {
+// Chiffre une case : A = alea·G et B = v·G + alea·pk, pour v égal à 0 ou 1
+template ChiffrerCase() {
     signal input v;
-    signal input r;
+    signal input alea;
     signal input pk[2];
-    signal output c1[2];
-    signal output c2[2];
+    signal output A[2];
+    signal output B[2];
 
     var BASE8[2] = [
         5299619240641551281634865583518297030282874472190772894086521144482721001553,
         16950150798460657717958625567821834550301663161624707787222815936182638968203
     ];
 
-    component rBits = Num2Bits(251);
-    rBits.in <== r;
+    component bits = Num2Bits(251);
+    bits.in <== alea;
 
-    component rG = EscalarMulFix(251, BASE8);
-    for (var i = 0; i < 251; i++) rG.e[i] <== rBits.out[i];
-    c1[0] <== rG.out[0];
-    c1[1] <== rG.out[1];
+    component aleaG = EscalarMulFix(251, BASE8);
+    for (var i = 0; i < 251; i++) aleaG.e[i] <== bits.out[i];
+    A[0] <== aleaG.out[0];
+    A[1] <== aleaG.out[1];
 
-    component rPK = EscalarMulAny(251);
-    for (var i = 0; i < 251; i++) rPK.e[i] <== rBits.out[i];
-    rPK.p[0] <== pk[0];
-    rPK.p[1] <== pk[1];
+    component aleaPk = EscalarMulAny(251);
+    for (var i = 0; i < 251; i++) aleaPk.e[i] <== bits.out[i];
+    aleaPk.p[0] <== pk[0];
+    aleaPk.p[1] <== pk[1];
 
+    // v·G vaut (0, 1) si v = 0, et G si v = 1. Juste seulement parce que v vaut 0 ou 1 (règle 3)
     signal vG[2];
     vG[0] <== v * BASE8[0];
     vG[1] <== 1 + v * (BASE8[1] - 1);
 
-    component add = BabyAdd();
-    add.x1 <== vG[0];
-    add.y1 <== vG[1];
-    add.x2 <== rPK.out[0];
-    add.y2 <== rPK.out[1];
-    c2[0] <== add.xout;
-    c2[1] <== add.yout;
+    component somme = BabyAdd();
+    somme.x1 <== vG[0];
+    somme.y1 <== vG[1];
+    somme.x2 <== aleaPk.out[0];
+    somme.y2 <== aleaPk.out[1];
+    B[0] <== somme.xout;
+    B[1] <== somme.yout;
 }
 
-template Vote(depth, nSlots) {
-    // entrees publiques (l'ORDRE est un contrat avec Karamo)
-    signal input root;
+template Vote(profondeur, maxCases) {
+    // Données publiques : l'ordre de déclaration fixe leur ordre pour le contrat
+    signal input racine;
+    signal input idElection;
+    signal input nbCases;
     signal input nullifier;
-    signal input electionId;
-    signal input nbSlots;
     signal input pk[2];
-    signal input c1x[nSlots];
-    signal input c1y[nSlots];
-    signal input c2x[nSlots];
-    signal input c2y[nSlots];
+    signal input bulletin[maxCases][4]; // [Ax, Ay, Bx, By] pour chaque case
 
-    // entrees privees
+    // Données privées : elles ne quittent jamais le navigateur
+    signal input secret;
     signal input cnie;
-    signal input s;
-    signal input pathElements[depth];
-    signal input pathIndices[depth];
-    signal input v[nSlots];
-    signal input r[nSlots];
+    signal input voisins[profondeur];
+    signal input directions[profondeur];
+    signal input choix[maxCases];
+    signal input alea[maxCases];
 
-    // 1. appartenance a l'arbre
+    // 1. L'électeur est dans l'arbre
     component hCnie = Poseidon(1);
     hCnie.inputs[0] <== cnie;
     component hSecret = Poseidon(1);
-    hSecret.inputs[0] <== s;
-    component leaf = Poseidon(2);
-    leaf.inputs[0] <== hCnie.out;
-    leaf.inputs[1] <== hSecret.out;
+    hSecret.inputs[0] <== secret;
+    component feuille = Poseidon(2);
+    feuille.inputs[0] <== hCnie.out;
+    feuille.inputs[1] <== hSecret.out;
 
-    component mp = MerkleProof(depth);
-    mp.leaf <== leaf.out;
-    for (var i = 0; i < depth; i++) {
-        mp.pathElements[i] <== pathElements[i];
-        mp.pathIndices[i] <== pathIndices[i];
+    component chemin = CheminArbre(profondeur);
+    chemin.feuille <== feuille.out;
+    for (var i = 0; i < profondeur; i++) {
+        chemin.voisins[i] <== voisins[i];
+        chemin.directions[i] <== directions[i];
     }
-    mp.root === root;
+    chemin.racine === racine;
 
-    // 2. nullifier
-    component nf = Poseidon(2);
-    nf.inputs[0] <== s;
-    nf.inputs[1] <== electionId;
-    nf.out === nullifier;
+    // 2. Le nullifier est le bon pour cette élection
+    component n = Poseidon(2);
+    n.inputs[0] <== secret;
+    n.inputs[1] <== idElection;
+    n.out === nullifier;
 
-    // 3. une seule case remplie, parmi les cases utilisees
-    component nbOk = LessEqThan(8);
-    nbOk.in[0] <== nbSlots;
-    nbOk.in[1] <== nSlots;
-    nbOk.out === 1;
-    component nbPos = GreaterEqThan(8);
-    nbPos.in[0] <== nbSlots;
-    nbPos.in[1] <== 1;
-    nbPos.out === 1;
+    // 3 et 4. Une seule case remplie, parmi les cases utilisées (1 ≤ nbCases ≤ maxCases)
+    component pasTrop = LessEqThan(8);
+    pasTrop.in[0] <== nbCases;
+    pasTrop.in[1] <== maxCases;
+    pasTrop.out === 1;
+    component auMoinsUne = GreaterEqThan(8);
+    auMoinsUne.in[0] <== nbCases;
+    auMoinsUne.in[1] <== 1;
+    auMoinsUne.out === 1;
 
-    signal sum[nSlots + 1];
-    sum[0] <== 0;
-    component used[nSlots];
-    signal masked[nSlots];
-    for (var i = 0; i < nSlots; i++) {
-        v[i] * (v[i] - 1) === 0;
-        sum[i + 1] <== sum[i] + v[i];
+    signal total[maxCases + 1];
+    total[0] <== 0;
+    component utilisee[maxCases];
+    signal horsBulletin[maxCases];
+    for (var i = 0; i < maxCases; i++) {
+        choix[i] * (choix[i] - 1) === 0;
+        total[i + 1] <== total[i] + choix[i];
 
-        used[i] = LessThan(8);
-        used[i].in[0] <== i;
-        used[i].in[1] <== nbSlots;
-        masked[i] <== v[i] * (1 - used[i].out);
-        masked[i] === 0;
+        utilisee[i] = LessThan(8);
+        utilisee[i].in[0] <== i;
+        utilisee[i].in[1] <== nbCases;
+        horsBulletin[i] <== choix[i] * (1 - utilisee[i].out);
+        horsBulletin[i] === 0;
     }
-    sum[nSlots] === 1;
+    total[maxCases] === 1;
 
-    // 4. chiffrement de chaque case
-    component enc[nSlots];
-    for (var i = 0; i < nSlots; i++) {
-        enc[i] = EncryptBit();
-        enc[i].v <== v[i];
-        enc[i].r <== r[i];
-        enc[i].pk[0] <== pk[0];
-        enc[i].pk[1] <== pk[1];
-        enc[i].c1[0] === c1x[i];
-        enc[i].c1[1] === c1y[i];
-        enc[i].c2[0] === c2x[i];
-        enc[i].c2[1] === c2y[i];
+    // 5. Les 10 cases sont bien chiffrées, même celles qui ne servent pas
+    component chiffre[maxCases];
+    for (var i = 0; i < maxCases; i++) {
+        chiffre[i] = ChiffrerCase();
+        chiffre[i].v <== choix[i];
+        chiffre[i].alea <== alea[i];
+        chiffre[i].pk[0] <== pk[0];
+        chiffre[i].pk[1] <== pk[1];
+        chiffre[i].A[0] === bulletin[i][0];
+        chiffre[i].A[1] === bulletin[i][1];
+        chiffre[i].B[0] === bulletin[i][2];
+        chiffre[i].B[1] === bulletin[i][3];
     }
 }

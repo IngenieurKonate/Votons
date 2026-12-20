@@ -18,10 +18,12 @@ const NOMS_RESEAUX = { 31337: "local", 11155111: "sepolia" };
 // Les vérificateurs de Michel, une fois copiés dans blockchain/contracts/ (partie 5.3)
 const VRAIS_VERIFICATEURS = ["VoteVerifier", "DecryptVerifier"];
 
-// Faux vérificateurs pour le réseau local, tant que Michel n'a pas livré les siens
-async function choisirVerificateurs(local, fauxAutorises) {
-  const disponibles = await Promise.all(VRAIS_VERIFICATEURS.map((nom) => hre.artifacts.artifactExists(nom)));
-  if (disponibles.every(Boolean)) return { noms: VRAIS_VERIFICATEURS, faux: false };
+// Faux vérificateurs pour le réseau local : quand les vrais manquent, ou quand un test le demande
+// (`fauxForces`), parce qu'il n'a pas de vraie preuve à donner
+async function choisirVerificateurs(local, fauxAutorises, fauxForces, vrais) {
+  if (local && fauxForces) return { noms: ["FauxVerificateurVote", "FauxVerificateurDechiffrement"], faux: true };
+  const disponibles = await Promise.all(vrais.map((nom) => hre.artifacts.artifactExists(nom)));
+  if (disponibles.every(Boolean)) return { noms: vrais, faux: false };
   if (local && fauxAutorises) return { noms: ["FauxVerificateurVote", "FauxVerificateurDechiffrement"], faux: true };
   throw new Error(
     "VoteVerifier.sol et DecryptVerifier.sol manquent dans blockchain/contracts/. " +
@@ -35,9 +37,18 @@ async function choisirVerificateurs(local, fauxAutorises) {
  * @param {string} [options.dossier] où écrire les fichiers (shared/contracts par défaut)
  * @param {boolean} [options.ecrire] false pour un essai à blanc
  * @param {boolean} [options.fauxAutorises] faux vérificateurs permis en local (vrai par défaut)
+ * @param {boolean} [options.fauxForces] faux vérificateurs même si les vrais existent (réseau local, tests)
+ * @param {string[]} [options.vrais] noms des vrais vérificateurs (les tests peuvent en donner d'absents)
  * @param {(texte: string) => void} [options.journal]
  */
-async function deployer({ dossier = DOSSIER_PARTAGE, ecrire = true, fauxAutorises = true, journal = console.log } = {}) {
+async function deployer({
+  dossier = DOSSIER_PARTAGE,
+  ecrire = true,
+  fauxAutorises = true,
+  fauxForces = false,
+  vrais = VRAIS_VERIFICATEURS,
+  journal = console.log,
+} = {}) {
   const { ethers } = hre;
   const chainId = Number((await ethers.provider.getNetwork()).chainId);
   const local = chainId === 31337;
@@ -51,7 +62,7 @@ async function deployer({ dossier = DOSSIER_PARTAGE, ecrire = true, fauxAutorise
   };
 
   // On choisit les vérificateurs avant tout envoi : s'ils manquent, on s'arrête sans rien payer
-  const { noms, faux } = await choisirVerificateurs(local, fauxAutorises);
+  const { noms, faux } = await choisirVerificateurs(local, fauxAutorises, fauxForces, vrais);
 
   // 1. Poseidon d'abord : c'est une bibliothèque publique, à relier à la Factory
   const poseidon = await attendre(await ethers.deployContract("PoseidonT3"));

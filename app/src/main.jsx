@@ -4,8 +4,13 @@ import "@fontsource-variable/mona-sans/wdth.css";
 import "@fontsource/monaspace-neon/latin-400.css";
 import "./styles/marque.css";
 import "./styles/site.css";
-import App from "./App";
-import { reprendre } from "./services/compte";
+
+// Chargé à part : les outils de calcul demandent un instant, et la page affiche
+// « Chargement » en attendant (index.html).
+const [{ default: App }, { reprendre }] = await Promise.all([
+  import("./App"),
+  import("./services/compte"),
+]);
 
 reprendre();
 

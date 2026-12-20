@@ -1,4 +1,10 @@
+import { retrouverTotal } from "./calculs";
+
 const POURCENT = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1 });
+
+// Voix de chaque case utilisée, à partir des totaux déchiffrés du contrat
+export const compterVoix = ({ nbCases, nombreVotes }, points) =>
+  points.slice(0, nbCases).map((point) => retrouverTotal(point, nombreVotes));
 
 // Prépare l'affichage du résultat : les lignes de la plus grande à la plus petite,
 // et les candidats en tête. Plusieurs noms en tête veulent dire égalité.

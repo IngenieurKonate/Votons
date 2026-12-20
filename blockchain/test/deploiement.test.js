@@ -74,7 +74,8 @@ describe("Étape 7 : déploiement et livraison dans shared/contracts", function 
   });
 
   it("la Factory déployée fonctionne avec les ABI livrées : on crée une élection et on la lit", async function () {
-    const { entree } = await deployer({ dossier, journal: silence });
+    // Faux vérificateurs : ce test donne une preuve vide (les vraies preuves sont dans tests_complets/)
+    const { entree } = await deployer({ dossier, journal: silence, fauxForces: true });
     const [admin, agent, r1, r2, r3, s1] = await ethers.getSigners();
     const factory = new ethers.Contract(entree.ElectionFactory, lire("ElectionFactory.json").abi, admin);
 
@@ -106,9 +107,16 @@ describe("Étape 7 : déploiement et livraison dans shared/contracts", function 
     expect(await election.nombreInscrits()).to.equal(1n);
   });
 
-  it("en local sans les vérificateurs de Michel, il prend les faux et le dit", async function () {
+  it("prend les vrais vérificateurs quand ils sont dans blockchain/contracts/", async function () {
     const lignes = [];
-    const { faux } = await deployer({ dossier, journal: (t) => lignes.push(t) });
+    const { faux } = await deployer({ dossier, journal: (t) => lignes.push(t), fauxAutorises: false });
+    expect(faux).to.equal(false);
+    expect(lignes.join("\n")).to.include("VoteVerifier").and.not.include("(faux, réseau local)");
+  });
+
+  it("en local sans les vrais vérificateurs, il prend les faux et le dit", async function () {
+    const lignes = [];
+    const { faux } = await deployer({ dossier, journal: (t) => lignes.push(t), vrais: ["Absent1", "Absent2"] });
     expect(faux).to.equal(true);
     expect(lignes.join("\n")).to.include("(faux, réseau local)");
   });
@@ -116,7 +124,7 @@ describe("Étape 7 : déploiement et livraison dans shared/contracts", function 
   it("refuse de déployer de faux vérificateurs quand ils ne sont pas permis", async function () {
     let erreur;
     try {
-      await deployer({ dossier, journal: silence, fauxAutorises: false });
+      await deployer({ dossier, journal: silence, fauxAutorises: false, vrais: ["Absent1", "Absent2"] });
     } catch (e) {
       erreur = e;
     }

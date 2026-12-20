@@ -15,6 +15,10 @@ dist/
 # ZK setup files (large)
 *.ptau
 
+# Circuits : compilateur Circom et fichiers de travail (les fichiers utiles vont dans shared/zk/)
+circuits/bin/
+circuits/build/
+
 # Logs
 *.log
 

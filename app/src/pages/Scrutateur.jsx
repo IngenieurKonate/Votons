@@ -4,19 +4,20 @@ import Bouton from "../components/Bouton";
 import CadreOfficiel from "../components/CadreOfficiel";
 import ChoixFichier from "../components/ChoixFichier";
 import SuiviTransaction from "../components/SuiviTransaction";
-import { clePublique, creerCleScrutateur } from "../services/calculs";
+import { calculerParts, clePublique, creerCleScrutateur, memePoint } from "../services/calculs";
 import { useCompte } from "../services/compte";
 import { cleExemple } from "../services/donneesFictives";
 import {
   deposerPart,
   DONNEES_FICTIVES,
-  lireTotaux,
   publierCle,
   publierResultat,
+  totauxDechiffres,
 } from "../services/elections";
 import { messageErreur } from "../services/erreurs";
 import { ETAPE } from "../services/etapes";
 import { CLE, contenuFichier, lireFichier, nomFichier, telecharger } from "../services/fichiers";
+import { compterVoix } from "../services/resultat";
 import { useAction } from "../services/useAction";
 
 export default function Scrutateur() {
@@ -29,7 +30,7 @@ export default function Scrutateur() {
       <Avancement
         titre={enDepouillement ? "Parts envoyées" : "Clés publiées"}
         election={election}
-        faits={enDepouillement ? election.parts : Object.keys(election.cles)}
+        faits={Object.keys(enDepouillement ? election.parts : election.cles)}
       />
     </CadreOfficiel>
   );
@@ -120,9 +121,10 @@ function Depouillement() {
   const part = useAction();
   const publication = useAction();
 
-  const envoyee = election.parts.includes(compte);
-  const manquantes = election.scrutateurs.length - election.parts.length;
-  const estMaCle = (sk) => clePublique(sk).join() === election.cles[compte]?.join();
+  const envoyee = Boolean(election.parts[compte]);
+  const manquantes = election.scrutateurs.length - Object.keys(election.parts).length;
+  const maCle = election.cles[compte];
+  const estMaCle = (sk) => Boolean(maCle) && memePoint(clePublique(sk), maCle);
 
   function charger(texte) {
     try {
@@ -162,7 +164,11 @@ function Depouillement() {
             <Bouton
               raison={raison}
               disabled={part.enCours}
-              onClick={() => part.lancer(() => deposerPart(election.id, cle))}
+              onClick={() =>
+                part.lancer(async () =>
+                  deposerPart(election.id, calculerParts(cle, election.totaux)),
+                )
+              }
             >
               Envoyer ma part
             </Bouton>
@@ -195,7 +201,10 @@ function Depouillement() {
             disabled={publication.enCours}
             onClick={() =>
               publication.lancer(async () =>
-                publierResultat(election.id, await lireTotaux(election.id)),
+                publierResultat(
+                  election.id,
+                  compterVoix(election, await totauxDechiffres(election.id)),
+                ),
               )
             }
           >
