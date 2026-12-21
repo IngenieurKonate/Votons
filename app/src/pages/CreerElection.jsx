@@ -7,7 +7,7 @@ import ChoixPhoto from "../components/ChoixPhoto";
 import ComptePret from "../components/ComptePret";
 import SuiviTransaction from "../components/SuiviTransaction";
 import { useSession, utiliserCompte } from "../services/compte";
-import { COMPTE_FICTIF, creerElection, DONNEES_FICTIVES } from "../services/elections";
+import { AIDES_ESSAI, COMPTE_FICTIF, COMPTES_EXEMPLE, creerElection } from "../services/elections";
 import { exempleTetouan } from "../services/exempleTetouan";
 import {
   MAX_CANDIDATS,
@@ -86,9 +86,9 @@ export default function CreerElection() {
       </Link>
       <div className="titre-ligne">
         <h1>Créer une élection</h1>
-        {DONNEES_FICTIVES && (
+        {AIDES_ESSAI && (
           <Bouton leger disabled={enCours} onClick={() => {
-              remplacer(exempleTetouan());
+              remplacer(exempleTetouan(COMPTES_EXEMPLE));
               setPhotos([]);
             }}>
             Remplir avec l'exemple de Tétouan

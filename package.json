@@ -30,6 +30,8 @@
     "vitest": "5.1.2"
   },
   "scripts": {
+    "chaine": "cd blockchain && hardhat node",
+    "chaine:deployer": "cd blockchain && hardhat run scripts/deployer.js --network localhost",
     "site": "vite app",
     "site:build": "vite build app",
     "site:test": "vitest run --root app",

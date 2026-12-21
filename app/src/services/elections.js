@@ -1,27 +1,58 @@
 // Seul point d'accès aux élections pour les pages.
-// Aujourd'hui : contrat fictif. Plus tard : vrais contrats, sans changer les pages.
+// Par défaut, les vrais contrats du réseau choisi dans app/.env (VITE_RESEAU).
+// Le contrat fictif sert aux tests, ou quand app/.env contient VITE_DONNEES=fictives.
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ecouter, lireElection, listerElections } from "./contratFictif";
+import { calculerParts } from "./calculs";
+import * as fictif from "./contratFictif";
+import * as reel from "./contratReel";
+import { prouverCle, prouverParts, prouverVote } from "./preuves";
+import { LOCAL, RESEAU_VOULU } from "./reseaux";
 
-export {
-  COMPTE_FICTIF,
-  creerElection,
-  deposerPart,
-  envoyerVote,
-  fermerInscriptions,
-  fermerVote,
-  inscrire,
+export const DONNEES_FICTIVES = import.meta.env.VITE_DONNEES === "fictives" || !reel.FACTORY;
+const source = DONNEES_FICTIVES ? fictif : reel;
+
+// Boutons « Remplir avec Awa », « exemple de Tétouan »... : jamais sur Sepolia
+export const AIDES_ESSAI = DONNEES_FICTIVES || RESEAU_VOULU === LOCAL;
+
+// Compte qui crée les élections en mode « Compte d'essai », et comptes de l'exemple de Tétouan
+export const COMPTE_FICTIF = DONNEES_FICTIVES ? fictif.COMPTE_FICTIF : reel.COMPTES_LOCAUX[0];
+export const COMPTES_EXEMPLE = DONNEES_FICTIVES ? null : reel.COMPTES_LOCAUX.slice(1);
+
+const { ecouter } = source;
+export const {
   lireElection,
   listerElections,
+  creerElection,
   ouvrirInscriptions,
-  publierCle,
-  publierResultat,
-  recommencer,
-  totauxDechiffres,
+  inscrire,
+  fermerInscriptions,
   validerListe,
-} from "./contratFictif";
+  fermerVote,
+  publierResultat,
+  totauxDechiffres,
+} = source;
+export const recommencer = fictif.recommencer;
 
-export const DONNEES_FICTIVES = true;
+// `cle` : { sk, pk }. Le vrai contrat demande la preuve que le scrutateur connaît sk.
+export async function publierCle(id, cle) {
+  if (DONNEES_FICTIVES) return fictif.publierCle(id, cle.pk);
+  const { preuve } = await prouverCle(cle);
+  return reel.publierCle(id, cle.pk, preuve);
+}
+
+// `cle` : { sk, pk }. Calcule les 10 parts, avec leur preuve pour le vrai contrat.
+export async function deposerPart(election, cle) {
+  if (DONNEES_FICTIVES) return fictif.deposerPart(election.id, calculerParts(cle.sk, election.totaux));
+  const { parts, preuve } = await prouverParts(cle, election.totaux);
+  return reel.deposerPart(election.id, parts, preuve);
+}
+
+// Le fictif ne vérifie pas de preuve : on imite seulement le temps de calcul
+export const creerPreuveVote = (entree) =>
+  DONNEES_FICTIVES ? new Promise((fin) => setTimeout(() => fin({ preuve: null }), 1500)) : prouverVote(entree);
+
+export const envoyerVote = (election, vote) =>
+  DONNEES_FICTIVES ? fictif.envoyerVote(election.id, vote) : reel.envoyerVote(election, vote);
 
 // Augmente à chaque changement, pour relire les données affichées
 let version = 0;

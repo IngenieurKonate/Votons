@@ -1,5 +1,5 @@
-import { calculerNullifier, chiffrerBulletin } from "./calculs";
-import { envoyerVote } from "./elections";
+import { entreeVote } from "../../../shared/crypto/preuves.mjs";
+import { creerPreuveVote, envoyerVote } from "./elections";
 import { estInscrit } from "./inscription";
 
 export const ETAPES_VOTE = [
@@ -8,9 +8,6 @@ export const ETAPES_VOTE = [
   "Envoi du vote",
   "Vote accepté",
 ];
-
-// Provisoire : remplacé par la vraie preuve, créée avec snarkjs
-const creerPreuve = () => new Promise((fin) => setTimeout(fin, 1500));
 
 // Le chiffrement occupe le navigateur : on lui laisse d'abord le temps d'afficher l'étape
 const laisserAfficher = () => new Promise((fin) => setTimeout(fin, 50));
@@ -22,13 +19,21 @@ export async function voter(election, { secret, cnie, numeroCase }, avancer) {
 
   avancer(0);
   await laisserAfficher();
-  // Plus tard, la preuve aura aussi besoin de `choix` et `alea`, qui restent ici
-  const { bulletin } = chiffrerBulletin(numeroCase, election.clePublique);
-  const nullifier = calculerNullifier(secret, election.id);
+  // Le secret, la CNIE, le choix et les aléas restent ici : seuls la preuve, le nullifier
+  // et le bulletin chiffré partent vers le relayeur
+  const entree = await entreeVote({
+    cnie,
+    secret,
+    idElection: election.id,
+    feuilles: election.feuilles,
+    nbCases: election.nbCases,
+    pk: election.clePublique,
+    numeroCase,
+  });
   avancer(1);
-  await creerPreuve();
+  const { preuve } = await creerPreuveVote(entree);
   avancer(2);
-  const reponse = await envoyerVote(election.id, { nullifier, bulletin });
+  const reponse = await envoyerVote(election, { preuve, nullifier: entree.nullifier, bulletin: entree.bulletin });
   avancer(ETAPES_VOTE.length);
   return reponse;
 }

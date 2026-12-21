@@ -7,7 +7,7 @@ import Copier from "../components/Copier";
 import Vote from "../components/Vote";
 import { creerSecret, empreinteSecret } from "../services/calculs";
 import { AWA } from "../services/donneesFictives";
-import { DONNEES_FICTIVES } from "../services/elections";
+import { AIDES_ESSAI } from "../services/elections";
 import { messageErreur } from "../services/erreurs";
 import { ETAPE } from "../services/etapes";
 import { contenuFichier, lireFichier, nomFichier, SECRET, telecharger } from "../services/fichiers";
@@ -152,7 +152,7 @@ function Verification() {
         <Bouton type="submit" raison={raison}>
           Vérifier mon inscription
         </Bouton>
-        {DONNEES_FICTIVES && (
+        {AIDES_ESSAI && (
           <Bouton
             leger
             onClick={() => {

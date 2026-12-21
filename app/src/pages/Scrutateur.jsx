@@ -4,10 +4,11 @@ import Bouton from "../components/Bouton";
 import CadreOfficiel from "../components/CadreOfficiel";
 import ChoixFichier from "../components/ChoixFichier";
 import SuiviTransaction from "../components/SuiviTransaction";
-import { calculerParts, clePublique, creerCleScrutateur, memePoint } from "../services/calculs";
+import { clePublique, creerCleScrutateur, memePoint } from "../services/calculs";
 import { useCompte } from "../services/compte";
 import { cleExemple } from "../services/donneesFictives";
 import {
+  AIDES_ESSAI,
   deposerPart,
   DONNEES_FICTIVES,
   publierCle,
@@ -19,6 +20,11 @@ import { ETAPE } from "../services/etapes";
 import { CLE, contenuFichier, lireFichier, nomFichier, telecharger } from "../services/fichiers";
 import { compterVoix } from "../services/resultat";
 import { useAction } from "../services/useAction";
+
+// Clés créées dans cet onglet, pour les essais en local : on évite de recharger le fichier.
+// Rien n'est écrit sur l'ordinateur ; recharger la page les oublie.
+const clesDeCetOnglet = new Map();
+const repere = (election, compte) => `${election.adresse} ${compte}`;
 
 export default function Scrutateur() {
   const election = useOutletContext();
@@ -80,8 +86,10 @@ function CreationCle() {
     if (!cle) {
       setCle(nouvelle);
       sauvegarder(nouvelle.sk);
+      clesDeCetOnglet.set(repere(election, compte), nouvelle.sk);
     }
-    lancer(() => publierCle(election.id, nouvelle.pk));
+    // Avec les vrais contrats, le site crée d'abord la preuve que vous connaissez votre clé
+    lancer(() => publierCle(election.id, nouvelle));
   }
 
   return (
@@ -165,13 +173,23 @@ function Depouillement() {
               raison={raison}
               disabled={part.enCours}
               onClick={() =>
-                part.lancer(async () =>
-                  deposerPart(election.id, calculerParts(cle, election.totaux)),
-                )
+                part.lancer(() => deposerPart(election, { sk: cle, pk: maCle }))
               }
             >
               Envoyer ma part
             </Bouton>
+            {AIDES_ESSAI && !envoyee && cle === null && clesDeCetOnglet.has(repere(election, compte)) && (
+              <Bouton
+                leger
+                disabled={part.enCours}
+                onClick={() => {
+                  setCle(clesDeCetOnglet.get(repere(election, compte)));
+                  setErreur(undefined);
+                }}
+              >
+                Utiliser la clé créée dans cet onglet
+              </Bouton>
+            )}
             {DONNEES_FICTIVES && !envoyee && estMaCle(cleExemple(compte)) && (
               <Bouton
                 leger

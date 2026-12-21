@@ -29,6 +29,12 @@ const MESSAGES = {
   DemandeEnAttente: "Une demande attend déjà votre réponse. Ouvrez MetaMask",
   ErreurMetaMask: "MetaMask n'a pas pu répondre. Réessayez",
   ElectionInconnue: "Cette élection n'existe pas",
+  MetaMaskNecessaire: "Connectez MetaMask pour faire cette action",
+  MetaMaskNonAutorise:
+    "MetaMask n'a pas autorisé ce compte ou ce réseau pour ce site. Cliquez sur « Changer de compte » et cochez le compte, ou ouvrez MetaMask, puis Sites connectés",
+  MetaMaskReseau:
+    "MetaMask n'arrive pas à joindre la blockchain. Vérifiez l'adresse du réseau dans MetaMask (en local : http://127.0.0.1:8545)",
+  PreuveImpossible: "La preuve n'a pas pu être créée. Vérifiez vos informations",
 };
 
 export function messageErreur(code) {

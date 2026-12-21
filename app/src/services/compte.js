@@ -36,6 +36,9 @@ export const compteActif = () => session.compte;
 export const useSession = () => useSyncExternalStore(ecouter, lireSession);
 export const useCompte = () => useSession().compte;
 
+// Pour signer avec MetaMask (contratReel.js)
+export const fournisseurMetaMask = () => fournisseur;
+
 // ---------- Mode essai ----------
 
 export const utiliserCompte = (compte) => changer({ ...ESSAI, compte });

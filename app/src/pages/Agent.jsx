@@ -6,7 +6,7 @@ import Champ from "../components/Champ";
 import SuiviTransaction from "../components/SuiviTransaction";
 import { empreinteSecret } from "../services/calculs";
 import { AWA } from "../services/donneesFictives";
-import { DONNEES_FICTIVES, inscrire } from "../services/elections";
+import { AIDES_ESSAI, inscrire } from "../services/elections";
 import { ETAPE } from "../services/etapes";
 import { feuilleAgent } from "../services/inscription";
 import { compter } from "../services/textes";
@@ -70,7 +70,7 @@ function Inscription() {
           <Bouton type="submit" raison={raison} disabled={enCours}>
             Inscrire
           </Bouton>
-          {DONNEES_FICTIVES && !ferme && (
+          {AIDES_ESSAI && !ferme && (
             <Bouton
               leger
               disabled={enCours}

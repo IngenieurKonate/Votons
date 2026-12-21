@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { dateComplete } from "../services/dates";
 import { AWA } from "../services/donneesFictives";
-import { DONNEES_FICTIVES } from "../services/elections";
+import { AIDES_ESSAI } from "../services/elections";
 import { messageErreur } from "../services/erreurs";
 import { ETAPE } from "../services/etapes";
 import { lireFichier, SECRET } from "../services/fichiers";
@@ -98,7 +98,7 @@ export default function Vote() {
           disabled={enCours}
           onChange={({ target }) => setCnie(target.value)}
         />
-        {DONNEES_FICTIVES && (
+        {AIDES_ESSAI && (
           <div>
             <Bouton
               leger
