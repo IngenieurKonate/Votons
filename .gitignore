@@ -29,3 +29,6 @@ circuits/build/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Démo : secrets des électeurs et clés des scrutateurs fictifs
+demo/fichiers/

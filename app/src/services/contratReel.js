@@ -57,6 +57,9 @@ function traduire(erreur) {
   // 4100 : MetaMask n'a pas autorisé ce compte, ou ce réseau, pour notre site
   if ((erreur.error ?? erreur.info?.error)?.code === 4100) return new Error("MetaMaskNonAutorise", { cause: erreur });
   if (erreur.message && !erreur.code && /^[A-Z][A-Za-z]+$/.test(erreur.message)) return erreur; // déjà traduite
+  // La blockchain locale a redémarré, mais MetaMask continue avec ses anciens numéros de transaction
+  const details = [erreur.message, erreur.error?.message, erreur.error?.data?.message, erreur.info?.error?.message].join(" ");
+  if (/nonce too (high|low)/i.test(details)) return new Error("MetaMaskHistorique", { cause: erreur });
   // La vraie cause reste visible dans la console du navigateur (F12), pour comprendre une panne
   console.error("Votons, erreur réseau :", erreur);
   // MetaMask passe par sa propre adresse de la blockchain, réglée dans ses réseaux
