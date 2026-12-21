@@ -118,7 +118,13 @@ describe("inscription", () => {
     await expect(inscrire(P)).rejects.toThrow("ParametresInvalides");
     await inscrire(5n);
     await expect(inscrire(5n)).rejects.toThrow("DejaInscrit");
-    expect((await lire(INSCRIPTIONS)).nombreInscrits).toBe(9);
+    // Une liste avec un seul refus n'inscrit personne
+    const liste = (feuilles) => agirAvec(agent, "inscrirePlusieurs", INSCRIPTIONS, feuilles);
+    const avant = (await lire(INSCRIPTIONS)).nombreInscrits;
+    await expect(liste([6n, 5n])).rejects.toThrow("DejaInscrit");
+    await liste([6n, 7n]);
+    expect((await lire(INSCRIPTIONS)).nombreInscrits).toBe(avant + 2);
+    expect((await lire(INSCRIPTIONS)).nombreInscrits).toBe(11);
   });
 
   test("refuse un électeur après la fermeture", async () => {

@@ -189,6 +189,19 @@ Awa n'a besoin ni de wallet ni d'ETH.
   └─────────────────── avec MetaMask ───────────────────┘  └───── sans wallet ──────┘
 ```
 
+**Deux espaces séparés.** Un électeur ne voit pas les pages des officiels. Un petit lien en bas de page mène d'un espace à l'autre. Cette séparation rend le site plus clair, mais ne protège rien : c'est le contrat qui contrôle les rôles.
+
+| Espace | Adresse | Page |
+|---|---|---|
+| Électeurs | `/` | Accueil |
+| Électeurs | `/elections/1` | Une élection |
+| Électeurs | `/elections/1/electeur` | S'inscrire, vérifier, voter |
+| Électeurs | `/elections/1/resultat` | Résultat, et vérifier le comptage |
+| Électeurs | `/elections/1/verifier-un-recu` | Vérifier un reçu |
+| Officiels | `/officiels` | Les élections du compte connecté, et ce qu'il doit y faire |
+| Officiels | `/officiels/creer-une-election` | Créer une élection |
+| Officiels | `/officiels/elections/1/administrateur` | Aussi `/agent`, `/responsable` et `/scrutateur` |
+
 **Règles communes à toutes les pages :**
 
 - L'étape actuelle de l'élection est toujours visible en haut.
@@ -201,8 +214,8 @@ Awa n'a besoin ni de wallet ni d'ETH.
 
 **But :** voir les élections et en choisir une.
 
-- Liste des élections : nom, étape, dates.
-- Bouton « Créer une élection », qui demande MetaMask.
+- Bouton « Voir les élections », qui déroule la liste : nom, étape, dates.
+- Bouton « Créer une élection » dans l'espace des officiels seulement, avec MetaMask.
 - Courte explication de Votons en trois phrases.
 
 ### 4.3 Administrateur
@@ -235,6 +248,7 @@ Awa n'a besoin ni de wallet ni d'ETH.
 
 - Deux champs : numéro de CNIE et code d'inscription de l'électeur.
 - Bouton « Inscrire ».
+- « Une liste » : coller plusieurs électeurs ou charger un fichier texte, puis les inscrire avec une seule confirmation (20 au plus par envoi). Les lignes fausses sont signalées avec leur numéro.
 - Nombre d'inscrits, et confirmation après chaque inscription.
 - Le numéro de CNIE est effacé de l'écran après l'inscription. Il n'est jamais envoyé.
 
@@ -244,16 +258,15 @@ Awa n'a besoin ni de wallet ni d'ETH.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│  Liste des inscrits                      Étape : VALIDATION  │
+│  Responsable 1    Responsable 2    Responsable 3             │
+│  ✓ A validé       En attente       En attente                │
+│                                        [ Valider la liste ]  │
 ├──────────────────────────────────────────────────────────────┤
-│  20 inscrits                                                 │
-│                                                              │
-│   1   8213...4471                                            │
-│   2   1096...0385                                            │
-│   3   5540...9127                                            │
-│   ...                                                        │
-├──────────────────────────────────────────────────────────────┤
-│  Validations : 1 / 2                   [ Valider la liste ]  │
+│  Les inscrits                                            20  │
+│  N°    Électeur                                   Inscrit le │
+│  1     8213...4471                       21 décembre à 18:03 │
+│  2     1096...0385                       21 décembre à 18:03 │
+│                 Précédent   1 à 10 sur 20   Suivant          │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -263,13 +276,15 @@ La liste vient de la blockchain. Elle montre des empreintes, jamais des noms.
 
 **But :** créer sa clé, puis participer au dépouillement.
 
-| Étape | Ce que la page propose |
-|---|---|
-| Création | « Créer ma clé » : télécharge le fichier de clé et publie la clé publique |
-| Dépouillement | « Charger ma clé », puis « Envoyer ma part » |
-| Après la dernière part | « Publier le résultat » |
+La page montre un **coffre à 3 serrures**, une par scrutateur. L'état des serrures est lu sur la blockchain.
 
-- La page montre qui a déjà envoyé sa part : 1 / 3, 2 / 3, 3 / 3.
+| Étape | Ce que la page propose | Le coffre |
+|---|---|---|
+| Création | « Créer ma clé » : télécharge le fichier de clé et publie la clé publique | La serrure du scrutateur se ferme |
+| Inscriptions, validation, vote | Rien à faire | Reste fermé |
+| Dépouillement | « Charger ma clé », puis « Ouvrir ma serrure », qui envoie sa part | La clé tourne, la serrure devient verte |
+| Après la dernière part | « Publier le résultat » | La porte s'ouvre sur les votes, puis sur le résultat |
+
 - Au moment de créer la clé, un message prévient que perdre ce fichier bloque le résultat.
 
 ### 4.7 Électeur
@@ -330,8 +345,16 @@ La liste vient de la blockchain. Elle montre des empreintes, jamais des noms.
 ```
 
 - Avant la fin, la page montre seulement l'étape et le nombre de votes.
-- « Vérifier le comptage » : le navigateur relit tous les votes chiffrés, refait l'addition et la compare au total du contrat.
+- « Vérifier le comptage » : le navigateur relit tous les votes chiffrés, vérifie leur nombre, refait l'addition, ouvre le total avec les parts des scrutateurs et le compare au résultat. Les 4 étapes s'affichent une par une.
 - En cas d'égalité, la page l'indique et ne désigne pas de gagnant.
+
+### 4.9 Vérifier un reçu
+
+**But :** retrouver son vote sur la blockchain, sans dire pour qui.
+
+- L'électeur colle le numéro de son reçu, ou clique sur « Vérifier ce reçu » juste après son vote.
+- Si le vote existe : « Votre vote est bien compté », avec l'élection, la date et le numéro du bloc.
+- Sinon, la page dit pourquoi : numéro incomplet, inconnu, qui n'est pas un vote, ou vote d'une autre élection avec le lien vers elle.
 
 ## 5. La qualité attendue
 

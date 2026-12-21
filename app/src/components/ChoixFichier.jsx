@@ -1,8 +1,11 @@
 import { useId } from "react";
 
 // Lit un fichier sans l'envoyer. `lire` reçoit son texte, et son état s'affiche à côté.
-export default function ChoixFichier({ nom, lire, charge, erreur, ...reste }) {
+// `principal` : le fichier est l'action de la page, avec un vrai bouton et sans titre.
+// `petit` : un petit bouton sans titre, quand le fichier n'est qu'une autre façon de faire.
+export default function ChoixFichier({ nom, lire, charge, erreur, petit, principal, ...reste }) {
   const id = useId();
+  const seul = petit || principal; // le nom est dans le bouton
   let classe = "secondaire";
   if (erreur) classe = "champ-erreur";
   else if (charge) classe = "reussi";
@@ -15,7 +18,7 @@ export default function ChoixFichier({ nom, lire, charge, erreur, ...reste }) {
 
   return (
     <div className="champ">
-      <strong>{nom}</strong>
+      {!seul && <strong>{nom}</strong>}
       <div className="champ-ligne">
         <input
           id={id}
@@ -27,11 +30,11 @@ export default function ChoixFichier({ nom, lire, charge, erreur, ...reste }) {
           onChange={choisir}
           {...reste}
         />
-        <label className="bouton bouton--leger" htmlFor={id}>
-          Choisir le fichier
+        <label className={`bouton ${principal ? "" : "bouton--leger"} ${petit ? "bouton--petit" : ""}`} htmlFor={id}>
+          {seul ? nom : "Choisir le fichier"}
         </label>
         <span id={`${id}-etat`} role="status" className={classe}>
-          {erreur ?? (charge ? "✓ Fichier chargé" : "Aucun fichier")}
+          {erreur ?? (charge ? "✓ Fichier chargé" : !seul && "Aucun fichier")}
         </span>
       </div>
     </div>

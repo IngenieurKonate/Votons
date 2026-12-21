@@ -1,5 +1,7 @@
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import Portrait from "../components/Portrait";
+import VerifierComptage from "../components/VerifierComptage";
+import { DONNEES_FICTIVES } from "../services/elections";
 import { ETAPE, NOMS_ETAPES } from "../services/etapes";
 import { preparerResultat } from "../services/resultat";
 import { compter } from "../services/textes";
@@ -12,11 +14,11 @@ export default function Resultat() {
   return (
     <>
       <title>{`Résultat · ${election.nom}`}</title>
-      <Link className="retour" to="..">
-        Retour
-      </Link>
       {election.etape === ETAPE.RESULTAT ? (
-        <Publie election={election} />
+        <div className="pile">
+          <Publie election={election} />
+          {!DONNEES_FICTIVES && <VerifierComptage election={election} />}
+        </div>
       ) : (
         <div className="pile">
           <h2>Résultat</h2>

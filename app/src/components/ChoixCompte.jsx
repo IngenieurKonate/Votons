@@ -1,15 +1,24 @@
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
+import { createPortal } from "react-dom";
 import { changerCompte, connecterMetaMask, revenirEssai, useSession } from "../services/compte";
+import { AIDES_ESSAI } from "../services/elections";
 import { abregerAdresse } from "../services/textes";
 import MessageErreur from "./MessageErreur";
 
-// Montre le compte utilisé et permet d'en changer.
+// L'endroit de l'en-tête où s'affiche le compte, donné par Cadre
+export const PlaceDuCompte = createContext(null);
+
+// Montre le compte utilisé dans l'en-tête et permet d'en changer. Une erreur s'affiche dans la page.
 // `children` est ce qui s'affiche en mode essai, par exemple la liste des comptes.
 export default function ChoixCompte({ children }) {
   const { mode, compte } = useSession();
   const { erreur, enCours, essayer } = useDemande();
+  const place = useContext(PlaceDuCompte);
 
-  return (
+  // Sur Sepolia, sans compte connecté, le bouton de ComptePret suffit
+  if (mode === "essai" && !AIDES_ESSAI) return null;
+
+  const choix = (
     <div className="choix-compte">
       {mode === "essai" ? (
         <>
@@ -40,13 +49,21 @@ export default function ChoixCompte({ children }) {
               Changer de compte
             </button>
           )}
-          <button type="button" className="lien" onClick={revenirEssai}>
-            Comptes d'essai
-          </button>
+          {AIDES_ESSAI && (
+            <button type="button" className="lien" onClick={revenirEssai}>
+              Comptes d'essai
+            </button>
+          )}
         </>
       )}
-      {erreur && <MessageErreur code={erreur} />}
     </div>
+  );
+
+  return (
+    <>
+      {place && createPortal(choix, place)}
+      {erreur && <MessageErreur code={erreur} />}
+    </>
   );
 }
 

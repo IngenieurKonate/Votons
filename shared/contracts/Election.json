@@ -560,6 +560,19 @@
       "type": "function"
     },
     {
+      "inputs": [
+        {
+          "internalType": "uint256[]",
+          "name": "nouvelles",
+          "type": "uint256[]"
+        }
+      ],
+      "name": "inscrirePlusieurs",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
       "inputs": [],
       "name": "nbCases",
       "outputs": [

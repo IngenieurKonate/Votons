@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Bouton from "../components/Bouton";
 import Champ from "../components/Champ";
 import ChoixCompte from "../components/ChoixCompte";
@@ -72,7 +72,7 @@ export default function CreerElection() {
     const reponse = await lancer(() => creerElection(parametres));
     if (!reponse) return;
     garderPhotos(parametres.candidats, photos);
-    naviguer(`/elections/${reponse.id}/admin`);
+    naviguer(`/officiels/elections/${reponse.id}/administrateur`);
   }
 
   const { candidats, scrutateurs } = saisie;
@@ -81,16 +81,17 @@ export default function CreerElection() {
   return (
     <>
       <title>Créer une élection · Votons</title>
-      <Link className="retour" to="/">
-        Retour
-      </Link>
       <div className="titre-ligne">
         <h1>Créer une élection</h1>
         {AIDES_ESSAI && (
-          <Bouton leger disabled={enCours} onClick={() => {
+          <Bouton
+            leger
+            disabled={enCours}
+            onClick={() => {
               remplacer(exempleTetouan(COMPTES_EXEMPLE));
               setPhotos([]);
-            }}>
+            }}
+          >
             Remplir avec l'exemple de Tétouan
           </Bouton>
         )}

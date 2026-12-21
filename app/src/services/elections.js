@@ -25,6 +25,7 @@ export const {
   creerElection,
   ouvrirInscriptions,
   inscrire,
+  inscrirePlusieurs,
   fermerInscriptions,
   validerListe,
   fermerVote,
@@ -32,6 +33,9 @@ export const {
   totauxDechiffres,
 } = source;
 export const recommencer = fictif.recommencer;
+
+// Seulement avec les vrais contrats : le fictif ne garde pas les votes un par un
+export const { lireVotesEtParts, chercherVote, lireBlocsInscription, lireDateBloc } = reel;
 
 // `cle` : { sk, pk }. Le vrai contrat demande la preuve que le scrutateur connaît sk.
 export async function publierCle(id, cle) {

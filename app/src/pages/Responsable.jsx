@@ -3,11 +3,12 @@ import { useOutletContext } from "react-router-dom";
 import Bouton from "../components/Bouton";
 import CadreOfficiel from "../components/CadreOfficiel";
 import Confirmation from "../components/Confirmation";
+import ListeInscrits from "../components/ListeInscrits";
 import SuiviTransaction from "../components/SuiviTransaction";
 import { useCompte } from "../services/compte";
 import { validerListe } from "../services/elections";
 import { ETAPE } from "../services/etapes";
-import { abreger, compter } from "../services/textes";
+import { compter } from "../services/textes";
 import { useAction } from "../services/useAction";
 
 export default function Responsable() {
@@ -24,41 +25,46 @@ function Validation() {
   const [aConfirmer, setAConfirmer] = useState(false);
   const { suivi, enCours, lancer } = useAction();
 
-  let raison;
-  if (election.valides.includes(compte)) raison = "Vous avez validé la liste";
-  else if (election.etape < ETAPE.VALIDATION) raison = "Les inscriptions ne sont pas fermées";
-  else if (election.etape > ETAPE.VALIDATION) raison = "La liste est déjà validée";
+  // Quand il n'y a rien à valider, le bouton dit lui-même pourquoi
+  let blocage;
+  if (election.etape < ETAPE.VALIDATION) blocage = "Inscriptions en cours";
+  else if (election.etape > ETAPE.VALIDATION) blocage = "La liste est déjà validée";
+  else if (election.valides.includes(compte)) blocage = "Vous avez déjà validé";
 
   return (
     <>
-      <div className="carte pile">
-        <p className="grand-nombre">{compter(election.nombreInscrits, "inscrit")}</p>
-        {election.feuilles.length > 0 && (
-          <>
-            <p className="secondaire">
-              Chaque nombre est l'empreinte d'un électeur. Elle ne montre ni son nom ni son numéro.
-            </p>
-            <ol className="empreintes repere" tabIndex={0} aria-label="Liste des inscrits">
-              {election.feuilles.map((feuille, i) => (
-                <li key={feuille} title={feuille}>
-                  <span className="secondaire">{i + 1}</span>
-                  {abreger(feuille)}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-      </div>
-
-      <div className="carte pile">
-        <p>
-          Validations : <strong>{election.nombreValidations} / 2</strong>
-        </p>
-        <Bouton raison={raison} disabled={enCours} onClick={() => setAConfirmer(true)}>
-          Valider la liste
+      <section className="carte validation">
+        <ul className="validations" aria-label="Validations">
+          {election.responsables.map((adresse, i) => {
+            const fait = election.valides.includes(adresse);
+            return (
+              <li key={adresse} className={fait ? "validation--faite" : undefined}>
+                <strong>
+                  Responsable {i + 1}
+                  {adresse === compte && " (vous)"}
+                </strong>
+                <span>{fait ? "✓ A validé" : "En attente"}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <Bouton disabled={Boolean(blocage) || enCours} onClick={() => setAConfirmer(true)}>
+          {blocage ?? "Valider la liste"}
         </Bouton>
-      </div>
+      </section>
       <SuiviTransaction {...suivi} />
+
+      <section className="carte pile" aria-labelledby="titre-inscrits">
+        <div className="titre-ligne">
+          <h3 id="titre-inscrits">Les inscrits</h3>
+          <span className="grand-nombre">{election.nombreInscrits}</span>
+        </div>
+        {election.nombreInscrits === 0 ? (
+          <p className="secondaire">Personne n'est encore inscrit.</p>
+        ) : (
+          <ListeInscrits election={election} />
+        )}
+      </section>
 
       {aConfirmer && (
         <Confirmation

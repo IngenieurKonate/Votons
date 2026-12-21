@@ -6,7 +6,7 @@ import "./styles/marque.css";
 import "./styles/site.css";
 
 // Chargé à part : les outils de calcul demandent un instant, et la page affiche
-// « Chargement » en attendant (index.html).
+// l'écran de chargement en attendant (index.html).
 const [{ default: App }, { reprendre }] = await Promise.all([
   import("./App"),
   import("./services/compte"),

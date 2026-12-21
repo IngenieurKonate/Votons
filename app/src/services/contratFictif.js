@@ -85,13 +85,21 @@ export const ouvrirInscriptions = (id) =>
     return { etape: ETAPE.INSCRIPTIONS };
   });
 
-export const inscrire = (id, feuille) =>
+// Tout ou rien, comme le contrat : un seul refus annule la liste
+export const inscrirePlusieurs = (id, nouvelles) =>
   agir(id, ETAPE.INSCRIPTIONS, agent, (e) => {
-    exiger(feuille > 0n && feuille < P, "ParametresInvalides");
-    exiger(!e.feuilles.includes(String(feuille)), "DejaInscrit");
-    exiger(e.feuilles.length < MAX_ELECTEURS, "ListePleine");
-    return { feuilles: [...e.feuilles, String(feuille)] };
+    exiger(nouvelles.length > 0, "ParametresInvalides");
+    const feuilles = [...e.feuilles];
+    for (const feuille of nouvelles) {
+      exiger(feuille > 0n && feuille < P, "ParametresInvalides");
+      exiger(!feuilles.includes(String(feuille)), "DejaInscrit");
+      exiger(feuilles.length < MAX_ELECTEURS, "ListePleine");
+      feuilles.push(String(feuille));
+    }
+    return { feuilles };
   });
+
+export const inscrire = (id, feuille) => inscrirePlusieurs(id, [feuille]);
 
 export const fermerInscriptions = (id) =>
   agir(id, ETAPE.INSCRIPTIONS, admin, () => ({ etape: ETAPE.VALIDATION }));

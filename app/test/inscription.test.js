@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { empreinteSecret, P } from "../src/services/calculs";
-import { estInscrit, feuilleAgent, feuilleElecteur, lireCode } from "../src/services/inscription";
+import { estInscrit, feuilleAgent, feuilleElecteur, cartesInscrites, lireCode, lireListe, noterCartes } from "../src/services/inscription";
 import { blocageDates } from "../src/services/vote";
 
 const SECRET = 123456789n;
@@ -24,6 +24,44 @@ describe("lireCode", () => {
 
   test.each(["", "0", "12a", "-5", "1.5", String(P)])("refuse « %s »", (texte) => {
     expect(() => lireCode(texte)).toThrow("CodeInvalide");
+  });
+});
+
+describe("lireListe", () => {
+  const code = (secret) => String(empreinteSecret(secret));
+  const feuille = (cnie, secret) => feuilleElecteur(cnie, secret);
+
+  test("accepte plusieurs écritures et ignore les titres et les lignes vides", () => {
+    const { prets, problemes } = lireListe(
+      ["Nom ; CNIE ; Code", `Awa ; AB 123456 ; ${code(1n)}`, "", `LX1;${code(2n)}`, `LX2\t${code(3n)}\r`, `LX 3 ${code(4n)}`].join("\n"),
+    );
+    expect(problemes).toEqual([]);
+    expect(prets.map((e) => e.feuille)).toEqual([feuille("AB123456", 1n), feuille("LX1", 2n), feuille("LX2", 3n), feuille("LX3", 4n)]);
+  });
+
+  test("signale chaque ligne fausse avec son numéro, et garde les bonnes", () => {
+    const deja = [String(feuille("LX9", 9n))];
+    const { prets, problemes } = lireListe(
+      [`LX1;${code(1n)}`, "AB 123456", "LX2;12a", `LX-3;${code(3n)}`, `LX9;${code(9n)}`, `LX1;${code(1n)}`, `lx 1;${code(5n)}`].join("\n"),
+      deja,
+    );
+    expect(prets).toHaveLength(1);
+    expect(problemes.map((p) => [p.ligne, p.erreur])).toEqual([
+      [2, "LigneIncomplete"],
+      [3, "CodeInvalide"],
+      [4, "CnieInvalide"],
+      [5, "DejaInscrit"],
+      [6, "DejaInscrit"],
+      [7, "CnieEnDouble"],
+    ]);
+  });
+
+  test("une carte déjà inscrite reste refusée après l'envoi, même avec un autre code", () => {
+    const { prets } = lireListe(`LX1;${code(1n)}`);
+    noterCartes(77, prets.map((e) => e.numero));
+    const suite = (id) => lireListe(`lx 1;${code(2n)}`, [String(prets[0].feuille)], cartesInscrites(id));
+    expect(suite(77).problemes.map((p) => p.erreur)).toEqual(["CnieEnDouble"]);
+    expect(suite(78).prets).toHaveLength(1); // une autre élection n'est pas concernée
   });
 });
 

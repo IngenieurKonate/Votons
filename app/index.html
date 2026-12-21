@@ -7,10 +7,94 @@
     <meta name="theme-color" content="#F5F4F8" />
     <link rel="icon" type="image/svg+xml" href="/votons_symbole.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" as="image" href="/votons_logotype.svg" />
     <title>Votons</title>
+    <!-- Écrit ici, et pas dans src/styles/, pour s'afficher avant tout le reste du site -->
+    <style>
+      body {
+        margin: 0;
+        background: #f5f4f8;
+        color: #16112a;
+      }
+      .chargement {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.25rem;
+        text-align: center;
+      }
+      .chargement p {
+        margin: 0;
+        color: #5e5873;
+      }
+      .chargement img {
+        animation: respire 1.8s ease-in-out infinite;
+      }
+      .chargement--demarrage {
+        min-height: 100vh;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        font: 1rem/1.55 system-ui, sans-serif;
+      }
+      .chargement-barre {
+        width: 10rem;
+        height: 4px;
+        border-radius: 2px;
+        background: #e2deea;
+        overflow: hidden;
+      }
+      .chargement-barre::after {
+        content: "";
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 2px;
+        background: #16112a;
+        animation: glisse 1.4s ease-in-out infinite;
+      }
+      /* Apparaît seulement si le site n'est toujours pas là après 12 secondes */
+      .chargement .chargement-lent {
+        visibility: hidden;
+        animation: montre 0s 12s forwards;
+      }
+      @keyframes respire {
+        50% {
+          transform: scale(1.04);
+          opacity: 0.75;
+        }
+      }
+      @keyframes glisse {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(250%);
+        }
+      }
+      @keyframes montre {
+        to {
+          visibility: visible;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .chargement img {
+          animation: none;
+        }
+        .chargement-barre::after {
+          animation-duration: 4s;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"><p style="padding: 2rem; font-family: sans-serif">Chargement de Votons…</p></div>
+    <div id="root">
+      <div class="chargement chargement--demarrage" role="status">
+        <img src="/votons_logotype.svg" alt="Votons" width="235" height="70" />
+        <span class="chargement-barre" aria-hidden="true"></span>
+        <p>Chargement de Votons…</p>
+        <p class="chargement-lent">C'est plus long que prévu. Vérifiez votre connexion, puis rechargez la page.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -3,6 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import Bouton from "../components/Bouton";
 import CadreOfficiel from "../components/CadreOfficiel";
 import ChoixFichier from "../components/ChoixFichier";
+import Coffre from "../components/Coffre";
 import SuiviTransaction from "../components/SuiviTransaction";
 import { clePublique, creerCleScrutateur, memePoint } from "../services/calculs";
 import { useCompte } from "../services/compte";
@@ -18,7 +19,9 @@ import {
 import { messageErreur } from "../services/erreurs";
 import { ETAPE } from "../services/etapes";
 import { CLE, contenuFichier, lireFichier, nomFichier, telecharger } from "../services/fichiers";
+import { RESEAU_VOULU, SEPOLIA } from "../services/reseaux";
 import { compterVoix } from "../services/resultat";
+import { compter } from "../services/textes";
 import { useAction } from "../services/useAction";
 
 // Clés créées dans cet onglet, pour les essais en local : on évite de recharger le fichier.
@@ -27,43 +30,37 @@ const clesDeCetOnglet = new Map();
 const repere = (election, compte) => `${election.adresse} ${compte}`;
 
 export default function Scrutateur() {
-  const election = useOutletContext();
-  const enDepouillement = election.etape >= ETAPE.DEPOUILLEMENT;
+  const { etape } = useOutletContext();
 
   return (
     <CadreOfficiel chemin="scrutateur">
-      {enDepouillement ? <Depouillement /> : <CreationCle />}
-      <Avancement
-        titre={enDepouillement ? "Parts envoyées" : "Clés publiées"}
-        election={election}
-        faits={Object.keys(enDepouillement ? election.parts : election.cles)}
-      />
+      {etape === ETAPE.CREATION && <CreationCle />}
+      {etape > ETAPE.CREATION && etape < ETAPE.DEPOUILLEMENT && (
+        <Scene phrase="Le coffre reste fermé jusqu'à la fin du vote" />
+      )}
+      {etape >= ETAPE.DEPOUILLEMENT && <Depouillement />}
     </CadreOfficiel>
   );
 }
 
-function Avancement({ titre, election, faits }) {
+// Le coffre, une phrase courte, puis l'action possible
+function Scene({ clef, phrase, suivi, children }) {
+  const election = useOutletContext();
+  const compte = useCompte();
   return (
-    <div className="carte pile">
-      <p>
-        {titre} :{" "}
-        <strong>
-          {faits.length} / {election.scrutateurs.length}
-        </strong>
-      </p>
-      <ul className="liste-simple">
-        {election.scrutateurs.map((adresse, i) => (
-          <li key={adresse}>
-            Scrutateur {i + 1}{" "}
-            {faits.includes(adresse) ? (
-              <span className="reussi">✓ Fait</span>
-            ) : (
-              <span>En attente</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <section className="carte coffre-carte">
+        <Coffre election={election} compte={compte} clef={clef} />
+        <p className="coffre-phrase" role="status" key={phrase}>
+          {phrase}
+        </p>
+        {children}
+      </section>
+      {/* Le coffre montre déjà l'attente et la réussite : il reste l'erreur, et le lien Etherscan */}
+      {(suivi?.etat === "erreur" || (suivi?.etat === "confirme" && RESEAU_VOULU === SEPOLIA)) && (
+        <SuiviTransaction {...suivi} />
+      )}
+    </>
   );
 }
 
@@ -72,10 +69,8 @@ function CreationCle() {
   const compte = useCompte();
   const [cle, setCle] = useState(null);
   const { suivi, enCours, lancer } = useAction();
-
-  let raison;
-  if (election.cles[compte]) raison = "Votre clé est publiée";
-  else if (election.etape !== ETAPE.CREATION) raison = "Les clés ne peuvent plus être publiées";
+  const publiee = Boolean(election.cles[compte]);
+  const attendues = election.scrutateurs.length - election.nombreCles;
 
   const sauvegarder = (sk) =>
     telecharger(nomFichier(CLE, election), contenuFichier(CLE, election, sk));
@@ -92,32 +87,25 @@ function CreationCle() {
     lancer(() => publierCle(election.id, nouvelle));
   }
 
+  let phrase = "Créez votre clé pour fermer votre serrure";
+  if (enCours) phrase = "Votre serrure se ferme…";
+  else if (publiee)
+    phrase = attendues > 0 ? `Serrure fermée. Encore ${compter(attendues, "clé")} attendue${attendues > 1 ? "s" : ""}` : "Le coffre est fermé";
+
   return (
-    <>
-      <div className="carte pile">
-        <h3>Ma clé</h3>
-        <p>
-          Votre clé servira à ouvrir le total après le vote. Le site télécharge votre fichier de
-          clé, puis publie seulement sa partie publique.
+    <Scene clef={enCours} phrase={phrase} suivi={suivi}>
+      {!publiee && !enCours && <Bouton onClick={creer}>Créer ma clé</Bouton>}
+      {(!publiee || cle) && (
+        <p className="secondaire">
+          <strong>Gardez bien le fichier téléchargé</strong> : sans lui, le résultat ne pourra jamais être publié.
         </p>
-        <div className="message message--attention">
-          <strong>Gardez bien ce fichier</strong>
-          S'il est perdu, le résultat de l'élection ne pourra jamais être publié. Ne le donnez à
-          personne.
-        </div>
-        <div className="actions actions--debut">
-          <Bouton raison={raison} disabled={enCours} onClick={creer}>
-            Créer ma clé
-          </Bouton>
-          {cle && (
-            <Bouton leger onClick={() => sauvegarder(cle.sk)}>
-              Télécharger à nouveau
-            </Bouton>
-          )}
-        </div>
-      </div>
-      <SuiviTransaction {...suivi} />
-    </>
+      )}
+      {cle && !enCours && (
+        <button type="button" className="lien" onClick={() => sauvegarder(cle.sk)}>
+          Télécharger ma clé à nouveau
+        </button>
+      )}
+    </Scene>
   );
 }
 
@@ -133,104 +121,69 @@ function Depouillement() {
   const manquantes = election.scrutateurs.length - Object.keys(election.parts).length;
   const maCle = election.cles[compte];
   const estMaCle = (sk) => Boolean(maCle) && memePoint(clePublique(sk), maCle);
+  const publie = election.etape === ETAPE.RESULTAT;
+
+  function utiliser(sk) {
+    setCle(sk);
+    setErreur(undefined);
+  }
 
   function charger(texte) {
     try {
       const sk = lireFichier(CLE, election, texte);
       if (!estMaCle(sk)) throw new Error("MauvaiseCle");
-      setCle(sk);
-      setErreur(undefined);
+      utiliser(sk);
     } catch (e) {
       setCle(null);
       setErreur(messageErreur(e.message));
     }
   }
 
-  let raison;
-  if (envoyee) raison = "Votre part est envoyée";
-  else if (cle === null) raison = "Chargez d'abord votre clé";
+  let phrase = cle === null ? "Chargez votre clé pour ouvrir votre serrure" : "Votre clé est prête";
+  if (part.enCours) phrase = "Votre clé tourne dans la serrure…";
+  else if (publie) phrase = "Le résultat est publié";
+  else if (manquantes === 0) phrase = "Le coffre est ouvert";
+  else if (envoyee) phrase = `Serrure ouverte. Encore ${compter(manquantes, "scrutateur")} à attendre`;
 
-  let raisonPublication;
-  if (manquantes === 1) raisonPublication = "Il manque la part d'un scrutateur";
-  if (manquantes > 1) raisonPublication = `Il manque les parts de ${manquantes} scrutateurs`;
+  const cleOnglet = AIDES_ESSAI ? clesDeCetOnglet.get(repere(election, compte)) : undefined;
+  const cleDExemple = DONNEES_FICTIVES && estMaCle(cleExemple(compte)) ? cleExemple(compte) : undefined;
+  const cleEssai = cleOnglet ?? cleDExemple;
 
   return (
-    <>
-      {election.etape === ETAPE.DEPOUILLEMENT && (
-        <div className="carte pile">
-          <h3>Ma part</h3>
-          {!envoyee && (
-            <ChoixFichier
-              nom="Mon fichier de clé"
-              lire={charger}
-              charge={cle !== null}
-              erreur={erreur}
-              disabled={part.enCours}
-            />
-          )}
-          <div className="actions actions--debut">
-            <Bouton
-              raison={raison}
-              disabled={part.enCours}
-              onClick={() =>
-                part.lancer(() => deposerPart(election, { sk: cle, pk: maCle }))
-              }
-            >
-              Envoyer ma part
+    <Scene
+      clef={part.enCours || (cle !== null && !envoyee ? "prete" : false)}
+      phrase={phrase}
+      suivi={publication.suivi.etat ? publication.suivi : part.suivi}
+    >
+      {!envoyee && !part.enCours && (
+        <>
+          {cle === null ? (
+            <ChoixFichier principal nom="Charger ma clé" lire={charger} erreur={erreur} />
+          ) : (
+            <Bouton onClick={() => part.lancer(() => deposerPart(election, { sk: cle, pk: maCle }))}>
+              Ouvrir ma serrure
             </Bouton>
-            {AIDES_ESSAI && !envoyee && cle === null && clesDeCetOnglet.has(repere(election, compte)) && (
-              <Bouton
-                leger
-                disabled={part.enCours}
-                onClick={() => {
-                  setCle(clesDeCetOnglet.get(repere(election, compte)));
-                  setErreur(undefined);
-                }}
-              >
-                Utiliser la clé créée dans cet onglet
-              </Bouton>
-            )}
-            {DONNEES_FICTIVES && !envoyee && estMaCle(cleExemple(compte)) && (
-              <Bouton
-                leger
-                disabled={part.enCours}
-                onClick={() => {
-                  setCle(cleExemple(compte));
-                  setErreur(undefined);
-                }}
-              >
-                Utiliser la clé d'exemple
-              </Bouton>
-            )}
-          </div>
-          <SuiviTransaction {...part.suivi} />
-        </div>
+          )}
+          {cle === null && cleEssai !== undefined && (
+            <button type="button" className="lien" onClick={() => utiliser(cleEssai)}>
+              Utiliser la clé d'essai
+            </button>
+          )}
+        </>
       )}
-
-      <div className="carte pile">
-        <h3>Le résultat</h3>
-        {election.etape === ETAPE.RESULTAT ? (
-          <p>
-            Le résultat est publié. <Link to="../resultat">Voir le résultat</Link>
-          </p>
-        ) : (
-          <Bouton
-            raison={raisonPublication}
-            disabled={publication.enCours}
-            onClick={() =>
-              publication.lancer(async () =>
-                publierResultat(
-                  election.id,
-                  compterVoix(election, await totauxDechiffres(election.id)),
-                ),
-              )
-            }
-          >
-            Publier le résultat
-          </Bouton>
-        )}
-        <SuiviTransaction {...publication.suivi} />
-      </div>
-    </>
+      {manquantes === 0 && !publie && (
+        <Bouton
+          disabled={publication.enCours}
+          onClick={() =>
+            publication.lancer(async () =>
+              publierResultat(election.id, compterVoix(election, await totauxDechiffres(election.id))),
+            )
+          }
+        >
+          {publication.enCours ? "Publication…" : "Publier le résultat"}
+        </Bouton>
+      )}
+      {publie && <Link to={`/elections/${election.id}/resultat`}>Voir le résultat</Link>}
+    </Scene>
   );
 }

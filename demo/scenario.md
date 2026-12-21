@@ -8,6 +8,8 @@ Deux élections, pour ne pas faire attendre le jury. **A** montre le début (ét
 | Karamo | Agent, responsable 2, scrutateur 2 |
 | Michel | Responsable 3, scrutateur 3 |
 
+**Les adresses :** les électeurs sont sur `/`, les officiels sur `/officiels`. Pendant la démo, les liens « Espace électeurs » et « Espace officiels », en bas de page, font passer d'un espace à l'autre, sur la même élection.
+
 ## Préparer l'élection B
 
 ### En local, pour répéter
@@ -29,7 +31,7 @@ Remplir `demo/.env` : `RPC_URL` (Sepolia), `RELAYEUR` (Render) et `SITE` (Vercel
 2. **3 scrutateurs** : publier leur clé et **garder leur fichier**. Sans lui, pas de résultat.
 3. **Admin** : ouvrir les inscriptions.
 4. `npm run demo:preparer -- --election N` : crée `liste-pour-l-agent.txt`.
-5. **Agent** : inscrire les 20 électeurs de cette liste. Relancer la commande pour voir s'il en manque.
+5. **Agent** : choisir « Une liste » sur sa page, charger ce fichier et confirmer une seule fois. Relancer la commande pour voir s'il en manque.
 6. **Admin** : fermer les inscriptions. **2 responsables** : valider la liste.
 7. Relancer la commande : elle envoie les 19 votes. Si elle s'arrête, la relancer, elle reprend où elle en était.
 
@@ -61,11 +63,13 @@ Le secret d'Awa pour A n'est pas celui de B : chaque élection a son propre fich
 
 | | Qui | Action | Ce qu'on voit |
 |---|---|---|---|
-| 1 | Awa | Charge son fichier, écrit `AB123456`, choisit **Salma T.** | Son reçu, et 20 votes |
+| 1 | Awa | Charge son fichier, écrit `AB123456`, choisit **Salma T.** | Son reçu, et 20 votes. **Copier son numéro** |
 | 2 | Awa | Essaie de voter encore une fois | **Refusé** : elle a déjà voté |
 | 3 | Admin | Ferme le vote | Étape Dépouillement |
-| 4 | 3 scrutateurs | Chacun charge sa clé et envoie sa part | 3 parts sur 3 |
+| 4 | 3 scrutateurs | Chacun charge sa clé et ouvre sa serrure. **Attendre la serrure verte** avant de changer de compte | À la 3e serrure, le coffre s'ouvre. À dire : personne ne peut l'ouvrir seul |
 | 5 | Un scrutateur | Publie le résultat | Le contrat vérifie le calcul |
+| 6 | Tout le monde | Page Résultat, « Vérifier le comptage » | L'animation du comptage, puis « 20 votes recomptés, même résultat » |
+| 7 | Awa | « Vérifier un reçu », avec le numéro noté à l'étape 1 | Son vote est bien compté |
 
 **Résultat attendu :**
 

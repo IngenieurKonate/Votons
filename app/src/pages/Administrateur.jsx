@@ -38,7 +38,7 @@ export default function Administrateur() {
 
   return (
     <>
-      <CadreOfficiel chemin="admin">
+      <CadreOfficiel chemin="administrateur">
         <dl className="infos carte">
           <div>
             <dt>Clés des scrutateurs</dt>

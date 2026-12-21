@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { useSession, utiliserCompte } from "../services/compte";
 import { comptesDuRole, OFFICIELS } from "../services/roles";
 import ChoixCompte from "./ChoixCompte";
@@ -24,29 +24,24 @@ export default function CadreOfficiel({ chemin, children }) {
   return (
     <>
       <title>{`${nom} · ${election.nom}`}</title>
-      <Link className="retour" to="..">
-        Retour
-      </Link>
       <div className="pile">
-        <div className="titre-ligne titre-ligne--compte">
-          <h2>{nom}</h2>
-          <ChoixCompte>
-            <label className="compte-essai">
-              <span>Compte d'essai</span>
-              <select
-                value={comptes.some(([, adresse]) => adresse === compte) ? compte : SANS_ROLE}
-                onChange={({ target }) => utiliserCompte(target.value)}
-              >
-                {comptes.map(([titre, adresse]) => (
-                  <option key={adresse} value={adresse}>
-                    {titre}
-                  </option>
-                ))}
-                <option value={SANS_ROLE}>Sans rôle</option>
-              </select>
-            </label>
-          </ChoixCompte>
-        </div>
+        <h2>{nom}</h2>
+        <ChoixCompte>
+          <label className="compte-essai">
+            <span>Compte d'essai</span>
+            <select
+              value={comptes.some(([, adresse]) => adresse === compte) ? compte : SANS_ROLE}
+              onChange={({ target }) => utiliserCompte(target.value)}
+            >
+              {comptes.map(([titre, adresse]) => (
+                <option key={adresse} value={adresse}>
+                  {titre}
+                </option>
+              ))}
+              <option value={SANS_ROLE}>Sans rôle</option>
+            </select>
+          </label>
+        </ChoixCompte>
         <ComptePret>
           {autorises.includes(compte) ? (
             // Changer de compte vide les champs et les messages du précédent

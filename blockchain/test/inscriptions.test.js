@@ -277,6 +277,71 @@ describe("Étape 4 : clés, inscriptions et validation de la liste", function ()
     });
   });
 
+  describe("inscrirePlusieurs : l'agent inscrit une liste en une transaction", function () {
+    it("donne exactement le même arbre que des inscriptions une par une", async function () {
+      const { election, agent } = await loadFixture(inscriptionsOuvertes);
+      const feuilles = [...feuillesExemple(), 11n, 22n];
+      await election.connect(agent).inscrire(feuilles[0]); // les deux façons se mélangent
+      const envoi = election.connect(agent).inscrirePlusieurs(feuilles.slice(1));
+      for (let i = 1; i < feuilles.length; i++) {
+        await expect(envoi).to.emit(election, "ElecteurInscrit").withArgs(i, feuilles[i]);
+      }
+      expect(await election.feuilles()).to.deep.equal(feuilles);
+      expect(await election.racine()).to.equal(await calculerRacine(feuilles));
+    });
+
+    it("tout ou rien : un seul électeur refusé annule toute la liste", async function () {
+      const { election, agent } = await loadFixture(inscriptionsOuvertes);
+      await election.connect(agent).inscrire(5n);
+      const cas = [
+        [[11n, 5n, 22n], "DejaInscrit"], // déjà inscrit avant
+        [[11n, 22n, 11n], "DejaInscrit"], // deux fois dans la même liste
+        [[11n, 0n], "ParametresInvalides"],
+        [[11n, P], "ParametresInvalides"],
+        [[], "ParametresInvalides"],
+      ];
+      for (const [liste, erreur] of cas) {
+        await expect(election.connect(agent).inscrirePlusieurs(liste)).to.be.revertedWithCustomError(election, erreur);
+      }
+      expect(await election.feuilles()).to.deep.equal([5n]);
+      expect(await election.racine()).to.equal(await calculerRacine([5n]));
+    });
+
+    it("refuse quelqu'un d'autre que l'agent, et une autre étape", async function () {
+      const { election, admin } = await loadFixture(inscriptionsOuvertes);
+      await expect(election.connect(admin).inscrirePlusieurs([1n])).to.be.revertedWithCustomError(
+        election,
+        "NonAutorise",
+      );
+      for (const etat of [electionCreee, listeFermee]) {
+        const c = await loadFixture(etat);
+        await expect(c.election.connect(c.agent).inscrirePlusieurs([1n])).to.be.revertedWithCustomError(
+          c.election,
+          "MauvaiseEtape",
+        );
+      }
+    });
+
+    it("s'arrête à la dernière place (ListePleine)", async function () {
+      const { election, agent } = await loadFixture(inscriptionsOuvertes);
+      const adresse = await election.getAddress();
+      await network.provider.send("hardhat_setStorageAt", [adresse, "0x0", ethers.toBeHex(CAPACITE - 1, 32)]);
+      await expect(election.connect(agent).inscrirePlusieurs([11n, 22n])).to.be.revertedWithCustomError(
+        election,
+        "ListePleine",
+      );
+      await expect(election.connect(agent).inscrirePlusieurs([11n])).to.not.be.reverted;
+    });
+
+    it("20 électeurs tiennent dans une transaction Ethereum (16 777 216 de gaz au plus)", async function () {
+      const { election, agent } = await loadFixture(inscriptionsOuvertes);
+      const liste = Array.from({ length: 20 }, (_, i) => hash(BigInt(i + 1), 7n));
+      const { gasUsed } = await (await election.connect(agent).inscrirePlusieurs(liste)).wait();
+      console.log(`      20 inscriptions d'un coup : ${gasUsed} de gaz, soit ${gasUsed / 20n} par électeur`);
+      expect(gasUsed).to.be.lessThan(16_777_216n * 9n / 10n); // avec 10 % de marge
+    });
+  });
+
   describe("fermerInscriptions : l'admin fige la liste", function () {
     it("passe à Validation", async function () {
       const { election } = await loadFixture(inscriptionsOuvertes);

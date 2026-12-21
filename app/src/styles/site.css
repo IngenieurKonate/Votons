@@ -108,29 +108,45 @@ a {
   width: auto;
 }
 
-.entete nav {
-  display: flex;
-  gap: 1.75rem;
-}
-
-.entete nav a {
-  padding-block: 0.4rem;
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.entete nav a:hover,
-.entete nav a[aria-current="page"] {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-}
-
 .pied {
   border-top: 1px solid var(--ligne);
   padding-block: 1.5rem;
   color: var(--ardoise);
   font-size: 0.875rem;
+}
+
+.pied .contenu {
+  display: grid;
+  justify-items: end;
+  gap: 0.6rem;
+}
+
+.entete-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  text-decoration: none;
+}
+
+.etiquette {
+  padding: 0.15rem 0.7rem;
+  border-radius: 6px;
+  background: var(--nuit);
+  color: var(--porcelaine);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Le reste du chargement est dans index.html. Une attente très courte ne s'affiche pas. */
+.chargement--page {
+  padding-block: 4rem;
+  animation: apparait 0.2s 0.25s backwards;
+}
+
+@keyframes apparait {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- Petits textes ---------- */
@@ -209,6 +225,27 @@ a {
 .bouton-raison {
   color: var(--ardoise);
   font-size: 0.9375rem;
+}
+
+.bouton--petit {
+  min-height: 36px;
+  padding: 0.2rem 0.9rem;
+  border-width: 1.5px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bouton--deroulant {
+  gap: 0.75rem;
+}
+
+.bouton--deroulant svg {
+  transition: transform 0.2s;
+}
+
+.bouton--deroulant[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 
 /* ---------- Bandeau des étapes ---------- */
@@ -314,7 +351,7 @@ a {
 /* ---------- Accueil ---------- */
 .ouverture {
   position: relative;
-  padding-block: 3rem 5rem;
+  padding-block: 3rem;
 }
 
 .ouverture h1 {
@@ -359,6 +396,18 @@ a {
   margin-bottom: 1rem;
 }
 
+#liste-elections {
+  scroll-margin-block: 2rem;
+  animation: deroule 0.25s ease-out;
+}
+
+@keyframes deroule {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
+
 .elections {
   border-top: 2px solid var(--nuit);
 }
@@ -401,13 +450,11 @@ a {
   text-align: right;
 }
 
-/* ---------- Page d'une élection ---------- */
-.retour {
-  display: inline-block;
-  margin-bottom: 1rem;
-  color: var(--ardoise);
+.a-faire {
+  color: var(--nuit);
 }
 
+/* ---------- Page d'une élection ---------- */
 .tete-election {
   display: grid;
   gap: 1.5rem;
@@ -438,6 +485,10 @@ a {
 
 .acces--officiels {
   grid-template-columns: repeat(4, 1fr);
+}
+
+.acces--public {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .acces a {
@@ -522,6 +573,73 @@ a {
   background: var(--blanc);
   color: var(--nuit);
   font: inherit;
+}
+
+/* Le nom du champ à gauche, un petit bouton à droite */
+.champ-titre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-weight: 700;
+}
+
+.champ-titre .champ-ligne {
+  flex-direction: row-reverse;
+  font-size: 0.875rem;
+}
+
+.champ textarea {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid #8a849c;
+  border-radius: 10px;
+  background: var(--blanc);
+  color: var(--nuit);
+  line-height: 1.6;
+  white-space: pre;
+  overflow-x: auto;
+  resize: vertical;
+}
+
+.champ textarea::placeholder {
+  color: var(--ardoise);
+}
+
+.lignes-fausses {
+  max-height: 10rem;
+  overflow-y: auto;
+}
+
+/* Deux choix côte à côte : le choisi ressort */
+.onglets {
+  display: flex;
+  justify-self: start;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--porcelaine);
+}
+
+.onglets label {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding-inline: 1.1rem;
+  border-radius: 7px;
+  color: var(--ardoise);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onglets label:has(:checked) {
+  background: var(--nuit);
+  color: var(--porcelaine);
+}
+
+.onglets label:has(:focus-visible) {
+  outline: 3px solid var(--nuit);
+  outline-offset: 3px;
 }
 
 .champ input.repere {
@@ -633,12 +751,6 @@ h3 {
   outline-offset: 0;
 }
 
-.titre-ligne--compte {
-  align-items: center;
-  flex-wrap: wrap;
-  margin-bottom: 0;
-}
-
 .compte-essai {
   display: flex;
   align-items: center;
@@ -685,33 +797,88 @@ h3 {
   border: 2px solid var(--nuit);
 }
 
-.empreintes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: 0.35rem 1.5rem;
-  max-height: 20rem;
-  overflow-y: auto;
-}
-
-.empreintes li {
+/* Les 3 responsables à gauche, le bouton à droite */
+.validation {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
 }
 
-.empreintes span {
-  min-width: 2.25rem;
+.validations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+}
+
+.validations li {
+  display: grid;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--ligne);
+}
+
+.validations span {
+  color: var(--ardoise);
+  font-size: 0.9375rem;
+}
+
+.validations .validation--faite {
+  border-color: var(--succes);
+}
+
+.validation--faite span {
+  color: var(--succes);
+  font-weight: 600;
+}
+
+.inscrits {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.inscrits th {
+  padding: 0 0.75rem 0.6rem;
+  border-bottom: 2px solid var(--nuit);
+  color: var(--ardoise);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.inscrits td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid var(--ligne);
+}
+
+.inscrits td.repere {
+  font-size: 0.9375rem;
+}
+
+.inscrits th:first-child {
+  width: 4rem;
+}
+
+.inscrits th:last-child,
+.inscrits td:last-child {
   text-align: right;
 }
 
-.liste-simple {
-  max-width: 24rem;
+.inscrits tbody tr:hover {
+  background: var(--porcelaine);
 }
 
-.liste-simple li {
+.pages {
   display: flex;
-  justify-content: space-between;
-  padding-block: 0.5rem;
-  border-top: 1px solid var(--ligne);
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  font-size: 0.9375rem;
+}
+
+.pages .lien:disabled {
+  text-decoration: none;
+  cursor: default;
 }
 
 .code {
@@ -856,8 +1023,403 @@ input[type="file"]:disabled + .bouton {
   text-align: center;
 }
 
+/* ---------- Vérifier le comptage ---------- */
+.comptage {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.comptage-phrase {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+.comptage-phrase p {
+  font-size: 1rem;
+  font-weight: 600;
+  animation: apparait 0.3s;
+}
+
+.comptage-phrase .comptage-exact {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--succes);
+}
+
+.points {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.points span {
+  width: 1.75rem;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ligne);
+  transition: background-color 0.3s;
+}
+
+.points .point--fait {
+  background: var(--nuit);
+}
+
+.scene {
+  position: relative;
+  width: 100%;
+  height: 180px;
+}
+
+.bulletin-dessin,
+.urne,
+.colonnes {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+/* Un bulletin fermé, puis contrôlé, puis glissé dans l'urne */
+.bulletin-dessin {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 26px;
+  margin: -13px 0 0 -10px;
+  border: 2px solid var(--nuit);
+  border-radius: 4px;
+  background: var(--blanc);
+  color: var(--blanc);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  transform: translate(var(--x), var(--y));
+  transition:
+    transform 0.6s ease-in var(--retard),
+    opacity 0.2s calc(var(--retard) + 0.5s),
+    background-color 0.2s var(--retard);
+  animation: arrive 0.35s var(--retard) backwards;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) - 24px));
+  }
+}
+
+.scene:not(.scene--0) .bulletin-dessin {
+  background: var(--nuit);
+}
+
+.scene:not(.scene--0) .bulletin-dessin::after {
+  content: "✓";
+}
+
+.scene:not(.scene--0, .scene--1) .bulletin-dessin {
+  opacity: 0;
+  transform: translate(0, -20px) scale(0.5);
+}
+
+.urne {
+  margin: -50px 0 0 -60px;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.scene--2 .urne {
+  opacity: 1;
+  transform: none;
+}
+
+.scene--3 .urne,
+.scene--4 .urne {
+  opacity: 0;
+  transform: translateY(20px) scale(0.6);
+}
+
+/* Le total ouvert : une colonne par candidat */
+.colonnes {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+
+.colonnes div {
+  display: grid;
+  flex: 0 1 36px;
+  gap: 0.3rem;
+  font-weight: 800;
+}
+
+.colonnes .portrait {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: 0.75rem;
+}
+
+.colonne {
+  height: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--violet);
+  transition: height 0.6s ease-out var(--retard);
+}
+
+.scene--3 .colonnes,
+.scene--4 .colonnes {
+  opacity: 1;
+  transition: opacity 0.3s 0.2s;
+}
+
+.scene--3 .colonne,
+.scene--4 .colonne {
+  height: var(--hauteur);
+}
+
+.scene.scene--echec .bulletin-dessin {
+  border-color: var(--erreur);
+  background: var(--erreur);
+}
+
+.scene.scene--echec .bulletin-dessin::after {
+  content: "✕";
+}
+
+/* ---------- Le coffre des scrutateurs ---------- */
+.coffre-carte {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-block: 2.5rem 2rem;
+  text-align: center;
+}
+
+.coffre-phrase {
+  font-weight: 600;
+  animation: apparait 0.4s;
+}
+
+.coffre-carte .champ {
+  justify-items: center;
+}
+
+.coffre-carte .champ-ligne {
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* La perspective donne la profondeur : aucun outil 3D n'est chargé */
+.coffre {
+  width: min(25rem, 100%);
+  height: 16rem;
+  perspective: 1100px;
+  perspective-origin: 60% 40%;
+}
+
+.coffre-caisse {
+  position: relative;
+  height: 100%;
+  border: 12px solid var(--nuit);
+  border-radius: 18px;
+  box-shadow: 0 18px 30px -14px rgb(22 17 42 / 0.45);
+  transform-style: preserve-3d;
+}
+
+.coffre-interieur {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: linear-gradient(160deg, var(--ligne), var(--porcelaine) 60%);
+  box-shadow: inset 0 10px 26px rgb(22 17 42 / 0.35);
+  overflow: hidden;
+}
+
+.coffre-porte {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border: 2px solid #3d345c;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #3a3157, #221a3d 55%, var(--nuit));
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 1.4s cubic-bezier(0.45, 0, 0.2, 1) 0.9s;
+}
+
+/* La face intérieure : un panneau avec trois barres, sans les serrures */
+.coffre-porte::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 2px solid #4a4069;
+  border-radius: 6px;
+  background: repeating-linear-gradient(#4a4069 0 6px, transparent 6px 33.33%) 0 22% / 100% 80% no-repeat;
+  backface-visibility: hidden;
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+/* L'épaisseur de la porte, visible quand elle s'ouvre */
+.coffre-porte::after {
+  content: "";
+  position: absolute;
+  inset-block: -2px;
+  right: -2px;
+  width: 16px;
+  background: #0d0a1a;
+  transform-origin: right;
+  transform: rotateY(-90deg);
+}
+
+.coffre--ouvert .coffre-porte {
+  transform: rotateY(-108deg);
+}
+
+.serrure {
+  position: relative;
+  backface-visibility: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  width: 5.5rem;
+  color: var(--brume);
+  font-size: 0.8125rem;
+}
+
+.serrure--moi {
+  color: var(--porcelaine);
+  font-weight: 700;
+}
+
+.serrure-anneau {
+  fill: var(--porcelaine);
+  stroke: var(--brume);
+  stroke-width: 4;
+  transition: fill 0.4s 0.4s, stroke 0.4s 0.4s;
+}
+
+.serrure--moi .serrure-anneau {
+  stroke: var(--blanc);
+}
+
+.serrure-trou {
+  fill: var(--nuit);
+  transform-origin: 32px 32px;
+  transition: transform 0.5s, opacity 0.3s 0.4s;
+}
+
+.serrure-coche {
+  fill: none;
+  stroke: var(--blanc);
+  stroke-width: 6;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  transition: stroke-dashoffset 0.4s 0.6s;
+}
+
+/* Pas encore de clé : un simple emplacement */
+.serrure--vide .serrure-anneau {
+  fill: transparent;
+  stroke-dasharray: 7 6;
+}
+
+.serrure--vide .serrure-trou {
+  opacity: 0;
+}
+
+.serrure--ouverte .serrure-anneau {
+  fill: var(--succes);
+  stroke: var(--succes);
+}
+
+.serrure--ouverte .serrure-trou {
+  opacity: 0;
+  transform: rotate(90deg);
+}
+
+.serrure--ouverte .serrure-coche {
+  stroke-dashoffset: 0;
+}
+
+/* La clé arrive par le bas, entre dans la serrure, puis tourne */
+.clef {
+  position: absolute;
+  bottom: -56px;
+  left: calc(50% - 16px);
+  fill: var(--brume);
+  stroke: var(--nuit);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.45));
+  transform-origin: 50% 2px;
+  animation: entre 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards;
+}
+
+.clef--tourne {
+  animation:
+    entre 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards,
+    tourne-clef 1.6s 0.7s ease-in-out infinite;
+}
+
+@keyframes entre {
+  from {
+    opacity: 0;
+    transform: translateY(90px);
+  }
+}
+
+@keyframes tourne-clef {
+  50% {
+    transform: rotate(-80deg);
+  }
+}
+
+.coffre-interieur .colonnes {
+  opacity: 1;
+}
+
+.coffre--ouvert .colonne {
+  height: var(--hauteur);
+}
+
+@media (max-width: 520px) {
+  .coffre {
+    height: 14rem;
+  }
+
+  .coffre-porte {
+    gap: 0.25rem;
+  }
+
+  .serrure {
+    width: 4.75rem;
+    font-size: 0.75rem;
+  }
+
+  .serrure > svg:not(.clef) {
+    width: 52px;
+    height: 52px;
+  }
+}
+
 .recu {
   max-width: 40rem;
+}
+
+.recu--trouve {
+  scroll-margin-block: 1.5rem;
 }
 
 .recu-titre {
@@ -935,7 +1497,13 @@ input[type="file"]:disabled + .bouton {
     text-align: left;
   }
 
+  .entete .contenu {
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+  }
+
   .acces,
+  .acces--public,
   .acces--officiels {
     grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   }
@@ -946,6 +1514,12 @@ input[type="file"]:disabled + .bouton {
   *::before,
   *::after {
     transition: none !important;
+  }
+
+  #liste-elections,
+  .clef,
+  .bulletin-dessin {
+    animation: none;
   }
 
   .suivi-rond {

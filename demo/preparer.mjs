@@ -136,15 +136,14 @@ async function inscrire(election, electeurs, automatique) {
   const manquants = electeurs.filter((e) => !inscrites.has(e.feuille));
   if (!automatique) {
     const liste = path.join(election.dossier, "liste-pour-l-agent.txt");
-    fs.writeFileSync(liste, manquants.map((e) => `${e.nom}\nCNIE : ${e.cnie}\nCode : ${e.code}\n`).join("\n"));
+    fs.writeFileSync(liste, ["Nom ; CNIE ; Code", ...manquants.map((e) => `${e.nom} ; ${e.cnie} ; ${e.code}`)].join("\n"));
     throw new Attendre(
       manquants.length
-        ? `L'agent inscrit sur le site les ${manquants.length} électeurs de :\n  ${liste}\nPuis l'admin ferme les inscriptions et 2 responsables valident la liste.`
+        ? `L'agent choisit « Une liste » sur sa page, et charge les ${manquants.length} électeurs de :\n  ${liste}\nPuis l'admin ferme les inscriptions et 2 responsables valident la liste.`
         : "Les 20 électeurs sont inscrits. L'admin ferme les inscriptions, puis 2 responsables valident la liste.",
     );
   }
-  const agent = await contrat.agent();
-  for (const e of manquants) await agir(contrat, agent, "inscrire", e.feuille);
+  if (manquants.length) await agir(contrat, await contrat.agent(), "inscrirePlusieurs", manquants.map((e) => e.feuille));
   dire(`  ${electeurs.length} électeurs inscrits`);
   await agir(contrat, await contrat.admin(), "fermerInscriptions");
 }

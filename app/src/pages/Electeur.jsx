@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import Bouton from "../components/Bouton";
 import Champ from "../components/Champ";
 import ChoixFichier from "../components/ChoixFichier";
@@ -20,9 +20,6 @@ export default function Electeur() {
   return (
     <>
       <title>{`Électeur · ${election.nom}`}</title>
-      <Link className="retour" to="..">
-        Retour
-      </Link>
       <div className="pile">
         <h2>Je suis électeur</h2>
         {etape === ETAPE.CREATION && (

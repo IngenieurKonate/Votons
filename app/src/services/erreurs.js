@@ -18,10 +18,15 @@ const MESSAGES = {
   // Erreurs trouvées par le site, avant tout envoi
   CnieInvalide: "Le numéro de CNIE contient seulement des lettres et des chiffres",
   CodeInvalide: "Ce code d'inscription n'est pas valide",
+  LigneIncomplete: "Il manque le numéro de CNIE ou le code",
+  CnieEnDouble: "Cette CNIE est déjà utilisée pour un autre électeur",
   NonInscrit: "Ce fichier et ce numéro ne correspondent à aucun inscrit",
   FichierInvalide: "Ce fichier n'est pas le bon fichier Votons",
   FichierAutreElection: "Ce fichier vient d'une autre élection",
   MauvaiseCle: "Cette clé n'est pas celle que vous avez publiée",
+  RecuInvalide: "Ce numéro n'est pas complet. Il commence par 0x et contient 66 caractères",
+  RecuIntrouvable: "Aucun vote ne porte ce numéro sur la blockchain. Vérifiez que vous l'avez copié en entier",
+  PasUnVote: "Ce numéro existe, mais ce n'est pas celui d'un vote",
   PhotoInvalide: "Cette photo ne peut pas être lue. Essayez un fichier JPG ou PNG",
   // MetaMask
   MetaMaskAbsent: "MetaMask n'est pas installé dans ce navigateur. Il se trouve sur metamask.io",

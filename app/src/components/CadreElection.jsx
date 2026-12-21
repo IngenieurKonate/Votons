@@ -1,11 +1,12 @@
 import { Link, Outlet, useParams } from "react-router-dom";
 import { useElection } from "../services/elections";
 import BandeauEtape from "./BandeauEtape";
+import Chargement from "./Chargement";
 import MessageErreur from "./MessageErreur";
 
 // Entoure toutes les pages d'une élection : son nom et son étape restent visibles en haut.
 // Les pages récupèrent l'élection avec useOutletContext().
-export default function CadreElection() {
+export default function CadreElection({ officiels = false }) {
   const { id } = useParams();
   const { donnees: election, erreur } = useElection(id);
 
@@ -13,11 +14,11 @@ export default function CadreElection() {
     return (
       <div className="pile">
         <MessageErreur code={erreur} />
-        <Link to="/">Voir toutes les élections</Link>
+        <Link to={officiels ? "/officiels" : "/"}>Voir toutes les élections</Link>
       </div>
     );
   }
-  if (!election) return <p role="status">Chargement de l'élection</p>;
+  if (!election) return <Chargement>Chargement de l'élection</Chargement>;
 
   return (
     <>

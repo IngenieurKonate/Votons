@@ -147,6 +147,67 @@ export const listerElections = () =>
 export const totauxDechiffres = (id) =>
   lire(async () => texte(await contrat(await adresseElection(id)).totauxDechiffres()));
 
+// ---------------------------------------------------------------- vérifications publiques
+
+const BLOCS_PAR_LECTURE = 10_000; // les fournisseurs limitent la taille d'une lecture
+
+// Tous les événements `nom` d'une élection, depuis le déploiement des contrats
+async function lireEvenements(adresse, nom) {
+  const e = contrat(adresse);
+  const dernier = await lecteur.getBlockNumber();
+  const trouves = [];
+  for (let debut = adresses[RESEAU_VOULU].bloc; debut <= dernier; debut += BLOCS_PAR_LECTURE)
+    trouves.push(...(await e.queryFilter(nom, debut, Math.min(debut + BLOCS_PAR_LECTURE - 1, dernier))));
+  return trouves;
+}
+
+// Les votes chiffrés et les parts des scrutateurs, pour refaire le comptage (comptage.js)
+export const lireVotesEtParts = ({ adresse }) =>
+  lire(async () => {
+    const [votes, parts] = await Promise.all([
+      lireEvenements(adresse, "VoteAccepte"),
+      lireEvenements(adresse, "PartDeposee"),
+    ]);
+    return {
+      votes: votes.map(({ args }) => ({ nullifier: String(args.nullifier), bulletin: texte(args.bulletin) })),
+      parts: parts.map(({ args }) => texte(args.parts)),
+    };
+  });
+
+// Le bloc où chaque électeur a été inscrit : { empreinte: numéro de bloc }
+export const lireBlocsInscription = ({ adresse }) =>
+  lire(async () => {
+    const inscriptions = await lireEvenements(adresse, "ElecteurInscrit");
+    return Object.fromEntries(inscriptions.map(({ args, blockNumber }) => [String(args.feuille), blockNumber]));
+  });
+
+const memoireDates = new Map(); // bloc -> date, qui ne change jamais
+
+export const lireDateBloc = (bloc) => {
+  if (!memoireDates.has(bloc)) {
+    const lecture = lire(async () => (await lecteur.getBlock(bloc)).timestamp);
+    lecture.catch(() => memoireDates.delete(bloc)); // une panne ne doit pas rester en mémoire
+    memoireDates.set(bloc, lecture);
+  }
+  return memoireDates.get(bloc);
+};
+
+// Le vote qui porte ce numéro de reçu (le numéro de sa transaction)
+export const chercherVote = (numero) =>
+  lire(async () => {
+    if (!/^0x[0-9a-f]{64}$/i.test(numero)) throw new Error("RecuInvalide");
+    const recu = await lecteur.getTransactionReceipt(numero);
+    if (!recu) throw new Error("RecuIntrouvable");
+    for (const log of recu.logs) {
+      const e = contrat(log.address);
+      // N'importe quel contrat peut écrire un faux « VoteAccepte » : on accepte seulement les nôtres
+      if (e.interface.parseLog(log)?.name !== "VoteAccepte" || !(await factory.estElection(log.address))) continue;
+      const [id, nom, bloc] = await Promise.all([e.id(), e.nom(), lecteur.getBlock(recu.blockNumber)]);
+      return { idElection: Number(id), nomElection: nom, bloc: recu.blockNumber, date: bloc.timestamp };
+    }
+    throw new Error("PasUnVote");
+  });
+
 // ---------------------------------------------------------------- écritures
 
 // Celui qui signe : MetaMask, ou en local un compte de test de Hardhat, déverrouillé par le nœud
@@ -179,6 +240,7 @@ export async function creerElection(parametres) {
 export const publierCle = (id, pk, preuve) => agir(id, "publierCle", pk, preuve);
 export const ouvrirInscriptions = (id) => agir(id, "ouvrirInscriptions");
 export const inscrire = (id, feuille) => agir(id, "inscrire", feuille);
+export const inscrirePlusieurs = (id, feuilles) => agir(id, "inscrirePlusieurs", feuilles);
 export const fermerInscriptions = (id) => agir(id, "fermerInscriptions");
 export const validerListe = (id) => agir(id, "validerListe");
 export const fermerVote = (id) => agir(id, "fermerVote");

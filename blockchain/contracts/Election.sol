@@ -208,8 +208,25 @@ contract Election is IErreurs {
 
     /// L'agent inscrit un électeur : feuille = Poseidon(Poseidon(cnie), Poseidon(secret)).
     function inscrire(uint256 feuille) external {
+        _exigerAgent();
+        _inscrire(feuille);
+    }
+
+    /// Inscrit plusieurs électeurs avec une seule transaction, dans l'ordre donné et avec les mêmes
+    /// règles que `inscrire`. C'est tout ou rien : un seul refus annule toute la liste.
+    /// @dev Une transaction a une limite de gaz : le site envoie au plus 20 électeurs à la fois.
+    function inscrirePlusieurs(uint256[] calldata nouvelles) external {
+        _exigerAgent();
+        if (nouvelles.length == 0) revert ParametresInvalides();
+        for (uint256 i = 0; i < nouvelles.length; i++) _inscrire(nouvelles[i]);
+    }
+
+    function _exigerAgent() private view {
         if (msg.sender != agent) revert NonAutorise();
         _exigerEtape(Etape.Inscriptions);
+    }
+
+    function _inscrire(uint256 feuille) private {
         if (feuille == 0 || feuille >= BabyJub.Q) revert ParametresInvalides(); // 0 = place vide
         if (_inscrit[feuille]) revert DejaInscrit();
         if (_arbre.feuilles.length >= ArbreMerkle.CAPACITE) revert ListePleine();

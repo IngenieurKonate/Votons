@@ -1,4 +1,5 @@
 import { connecterMetaMask, passerSurReseauVoulu, useSession } from "../services/compte";
+import { AIDES_ESSAI } from "../services/elections";
 import { RESEAU_VOULU, RESEAUX } from "../services/reseaux";
 import Bouton from "./Bouton";
 import { useDemande } from "./ChoixCompte";
@@ -11,12 +12,14 @@ export default function ComptePret({ children }) {
   const { erreur, enCours, essayer } = useDemande();
 
   if (enReprise) return <p role="status">Connexion à MetaMask</p>;
-  if (mode === "essai" || (compte && reseau === RESEAU_VOULU)) return children;
+  // Les comptes d'essai n'existent pas sur Sepolia : il faut y connecter MetaMask
+  const connecte = mode === "metamask" && compte;
+  if ((mode === "essai" && AIDES_ESSAI) || (connecte && reseau === RESEAU_VOULU)) return children;
 
   const { nom } = RESEAUX[RESEAU_VOULU];
   return (
     <div className="message pile">
-      {compte ? (
+      {connecte ? (
         <>
           <div>
             <strong>MetaMask n'est pas sur le bon réseau</strong>
