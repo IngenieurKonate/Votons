@@ -39,6 +39,8 @@
     "relayeur:test": "vitest run --root relayer",
     "circuits:test": "mocha \"circuits/test/*.test.mjs\"",
     "circuits:preparer": "node circuits/scripts/preparer.mjs",
+    "circuits:contribuer": "node circuits/scripts/contribuer.mjs",
+    "circuits:verifier": "node circuits/scripts/verifier.mjs",
     "tests:complets": "cd blockchain && hardhat test ../tests_complets/jalon1.test.js"
   }
 }
