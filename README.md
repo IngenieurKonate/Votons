@@ -328,6 +328,7 @@ Votons/
 │
 ├── demo/                      Élection de démonstration de Tétouan
 │   ├── donnees.mjs            Candidats et 20 électeurs fictifs
+│   ├── demarrer.mjs           Démarre tout en local avec une seule commande
 │   ├── preparer.mjs           Prépare l'élection : 20 inscrits et 19 votes
 │   ├── scenario.md            Déroulé de la présentation
 │   └── .env.example           Modèle : réseau, relayeur et site
@@ -378,6 +379,19 @@ npm run relayeur
 
 ### En local, sans Internet ni ETH
 
+Une seule commande démarre la blockchain, les contrats, le relayeur et le site :
+
+```bash
+npm run votons
+```
+
+Le site s'ouvre sur http://localhost:5173. Ctrl + C arrête tout. Pour avoir aussi une élection de démonstration, prête en 3 minutes environ : `npm run votons demo`.
+
+<details>
+<summary>Démarrer étape par étape</summary>
+
+<br/>
+
 Copier `app/.env.example` vers `app/.env`. Copier `relayer/.env.example` vers `relayer/.env` et y mettre la clé d'un compte de test affichée par la première commande. Ensuite, un terminal par ligne, dans cet ordre :
 
 ```bash
@@ -388,6 +402,8 @@ npm run site
 ```
 
 Pour remplir une élection d'exemple avec 20 inscrits et 19 votes : `npm run demo:preparer`.
+
+</details>
 
 ### Les tests
 
