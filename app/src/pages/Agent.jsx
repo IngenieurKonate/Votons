@@ -112,7 +112,7 @@ function InscriptionSimple({ blocage }) {
           )}
         </div>
       </form>
-      <SuiviTransaction {...suivi} />
+      <SuiviTransaction {...suivi} titre="Inscription réussie" />
     </>
   );
 }

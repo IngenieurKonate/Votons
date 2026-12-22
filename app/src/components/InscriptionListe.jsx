@@ -15,6 +15,8 @@ export default function InscriptionListe({ blocage }) {
   const [texte, setTexte] = useState("");
   const [fichier, setFichier] = useState(false); // la liste vient d'un fichier
   const { suivi, enCours, lancer } = useAction();
+  // Combien d'électeurs l'envoi inscrit, pour le message de réussite
+  const [nombreInscrits, setNombreInscrits] = useState(0);
   const id = useId();
   const { prets, problemes } = useMemo(
     () => lireListe(texte, election.feuilles, cartesInscrites(election.id)),
@@ -24,6 +26,7 @@ export default function InscriptionListe({ blocage }) {
 
   async function envoyer(evenement) {
     evenement.preventDefault();
+    setNombreInscrits(prets.length);
     const reponse = await lancer(async () => {
       let derniere;
       for (let i = 0; i < prets.length; i += PAR_TRANSACTION) {
@@ -97,7 +100,10 @@ export default function InscriptionListe({ blocage }) {
           </p>
         )}
       </form>
-      <SuiviTransaction {...suivi} />
+      <SuiviTransaction
+        {...suivi}
+        titre={nombreInscrits === 1 ? "Inscription réussie" : `${nombreInscrits} électeurs inscrits`}
+      />
     </>
   );
 }

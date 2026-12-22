@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext } from "react-router-dom";
 import Bouton from "../components/Bouton";
+import ChaineBlocs from "../components/ChaineBlocs";
 import Champ from "../components/Champ";
 import MessageErreur from "../components/MessageErreur";
 import { dateComplete } from "../services/dates";
 import { chercherVote } from "../services/elections";
 import { RESEAU_VOULU, SEPOLIA } from "../services/reseaux";
+
+// La recherche est souvent instantanée : on laisse aux blocs le temps de défiler
+const mouvementReduit = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const pause = (ms) => new Promise((fin) => setTimeout(fin, mouvementReduit() ? 0 : ms));
 
 // Cherche un vote avec son numéro de reçu. La page ne sait jamais qui a voté, ni pour qui.
 export default function VerifierRecu() {
@@ -17,9 +22,13 @@ export default function VerifierRecu() {
   async function chercher(evenement) {
     evenement.preventDefault();
     setEtat({ enCours: true });
+    const attente = pause(1800);
     try {
-      setEtat({ vote: await chercherVote(numero.trim()) });
+      const vote = await chercherVote(numero.trim());
+      await attente;
+      setEtat({ vote });
     } catch (erreur) {
+      await attente;
       setEtat({ erreur: erreur.message });
     }
   }
@@ -28,7 +37,11 @@ export default function VerifierRecu() {
   const reponse = useRef(null);
 
   // La réponse peut arriver sous le bas de l'écran
-  useEffect(() => reponse.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), [vote]);
+  // Entre accolades : dans Chrome récent, scrollIntoView renvoie une promesse, que React prendrait
+  // pour une fonction de nettoyage
+  useEffect(() => {
+    reponse.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [vote]);
   const autreElection = vote && vote.idElection !== election.id;
 
   return (
@@ -56,10 +69,14 @@ export default function VerifierRecu() {
           </div>
         </form>
 
-        {enCours && (
-          <div className="message suivi" role="status">
-            <span className="suivi-rond" aria-hidden="true" />
-            <strong>Recherche de votre vote</strong>
+        {(enCours || erreur || (vote && !autreElection)) && (
+          <div className="carte chaine-carte">
+            <ChaineBlocs etat={enCours ? "cherche" : vote ? "trouve" : "absent"} bloc={vote?.bloc} />
+            {enCours && (
+              <p className="secondaire" role="status">
+                Recherche de votre vote…
+              </p>
+            )}
           </div>
         )}
         {erreur && <MessageErreur code={erreur} />}
@@ -72,7 +89,7 @@ export default function VerifierRecu() {
           </div>
         )}
         {vote && !autreElection && (
-          <section ref={reponse} className="carte recu recu--trouve pile" role="status">
+          <section ref={reponse} className="carte recu recu--trouve recu-arrive-tard pile" role="status">
             <div className="recu-titre">
               <img src="/votons_symbole.svg" alt="" width="56" height="56" />
               <h3>Votre vote est bien compté</h3>

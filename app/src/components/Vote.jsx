@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { dateComplete } from "../services/dates";
 import { AWA } from "../services/donneesFictives";
@@ -6,16 +6,21 @@ import { AIDES_ESSAI } from "../services/elections";
 import { messageErreur } from "../services/erreurs";
 import { ETAPE } from "../services/etapes";
 import { lireFichier, SECRET } from "../services/fichiers";
-import { blocageDates, ETAPES_VOTE, voter } from "../services/vote";
+import { blocageDates, voter } from "../services/vote";
 import Bouton from "./Bouton";
 import Champ from "./Champ";
 import ChoixFichier from "./ChoixFichier";
 import Confirmation from "./Confirmation";
+import Depot from "./Depot";
 import MessageErreur from "./MessageErreur";
 import Portrait from "./Portrait";
 import Recu from "./Recu";
 
-// Formulaire de vote, puis reçu
+// Temps laissé à l'animation : le ticket sort de l'urne, ou le bulletin refusé ressort
+const animationReduite = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const pause = (ms) => new Promise((fin) => setTimeout(fin, animationReduite() ? 300 : ms));
+
+// Formulaire de vote, puis l'urne pendant le calcul, puis le reçu
 export default function Vote() {
   const election = useOutletContext();
   const [secret, setSecret] = useState(null);
@@ -24,10 +29,17 @@ export default function Vote() {
   const [numeroCase, setNumeroCase] = useState(null);
   const [aConfirmer, setAConfirmer] = useState(false);
   const [avancement, setAvancement] = useState(null); // étape en cours, ou null
+  const [refus, setRefus] = useState(false);
+  const finTicket = useRef(null);
   const [erreur, setErreur] = useState(null);
   const [transaction, setTransaction] = useState(null);
 
-  if (transaction) return <Recu election={election} transaction={transaction} />;
+  if (transaction)
+    return (
+      <div className="recu-arrive">
+        <Recu election={election} transaction={transaction} />
+      </div>
+    );
 
   const enCours = avancement !== null;
   const blocage = blocageDates(election, Date.now() / 1000);
@@ -60,10 +72,24 @@ export default function Vote() {
   async function confirmer() {
     setAConfirmer(false);
     setErreur(null);
+    let commence = false;
     try {
-      const reponse = await voter(election, { secret, cnie, numeroCase }, setAvancement);
+      const reponse = await voter(election, { secret, cnie, numeroCase }, (n) => {
+        commence = true;
+        setAvancement(n);
+      });
+      // L'urne rend le ticket, puis le ticket grandit et devient le reçu (fin donnée par Depot)
+      await new Promise((fin) => {
+        finTicket.current = fin;
+        setTimeout(fin, 6000); // au cas où l'animation ne finirait pas
+      });
       setTransaction(reponse.transaction);
     } catch (e) {
+      if (commence) {
+        setRefus(true);
+        await pause(1400);
+        setRefus(false);
+      }
       setErreur(e.message);
     }
     setAvancement(null);
@@ -74,6 +100,16 @@ export default function Vote() {
   else if (!cnie.trim()) raison = "Écrivez votre numéro de CNIE";
   else if (numeroCase === null) raison = "Faites votre choix";
 
+  if (enCours)
+    return (
+      <Depot
+        candidat={election.candidats[numeroCase]}
+        avancement={avancement}
+        refus={refus}
+        onTicketPret={() => finTicket.current?.()}
+      />
+    );
+
   return (
     <>
       <form
@@ -83,7 +119,6 @@ export default function Vote() {
           setAConfirmer(true);
         }}
       >
-        <p>Personne ne saura pour qui vous avez voté. Vous n'avez rien à payer.</p>
         <ChoixFichier
           nom="1. Mon fichier secret"
           lire={charger}
@@ -93,7 +128,6 @@ export default function Vote() {
         />
         <Champ
           nom="2. Mon numéro de CNIE"
-          aide="Il reste dans votre navigateur."
           value={cnie}
           disabled={enCours}
           onChange={({ target }) => setCnie(target.value)}
@@ -133,18 +167,6 @@ export default function Vote() {
         </Bouton>
       </form>
 
-      {enCours && (
-        <ol className="carte avancement" role="status">
-          {ETAPES_VOTE.map((nom, i) => (
-            <li key={nom} className={i > avancement ? "secondaire" : undefined}>
-              {i < avancement && <span aria-hidden="true">✓</span>}
-              {i === avancement && <span className="suivi-rond" aria-hidden="true" />}
-              {i > avancement && <span aria-hidden="true">{i + 1}</span>}
-              {nom}
-            </li>
-          ))}
-        </ol>
-      )}
       {erreur && <MessageErreur code={erreur} />}
 
       {aConfirmer && (

@@ -18,6 +18,16 @@ export const AIDES_ESSAI = DONNEES_FICTIVES || RESEAU_VOULU === LOCAL;
 export const COMPTE_FICTIF = DONNEES_FICTIVES ? fictif.COMPTE_FICTIF : reel.COMPTES_LOCAUX[0];
 export const COMPTES_EXEMPLE = DONNEES_FICTIVES ? null : reel.COMPTES_LOCAUX.slice(1);
 
+// Les 8 comptes MetaMask de l'équipe (app/.env, VITE_COMPTES_DEMO), dans l'ordre d'OFFICIELS :
+// admin, agent, 3 responsables, 3 scrutateurs. Vide s'ils ne sont pas donnés.
+const demo = (import.meta.env.VITE_COMPTES_DEMO ?? "").split(",").map((a) => a.trim()).filter(Boolean);
+export const COMPTES_DEMO = demo.length === 8 ? demo : null;
+
+// Un compte d'essai ne peut signer que s'il est un compte de test de Hardhat. Une élection dont les
+// rôles sont des comptes MetaMask (la démo) se pilote avec MetaMask.
+const LOCAUX = new Set((reel.COMPTES_LOCAUX ?? []).map((a) => a.toLowerCase()));
+export const peutSignerEnEssai = (adresse) => DONNEES_FICTIVES || LOCAUX.has(String(adresse).toLowerCase());
+
 const { ecouter } = source;
 export const {
   lireElection,

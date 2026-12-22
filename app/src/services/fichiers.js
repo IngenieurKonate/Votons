@@ -46,8 +46,31 @@ function memeAdresse(a, b) {
   }
 }
 
-export function telecharger(nom, contenu) {
-  const url = URL.createObjectURL(new Blob([contenu], { type: "application/json" }));
+// Ouvre la fenêtre « Enregistrer sous » de Chrome, pour choisir le dossier et le nom.
+// Renvoie false si la personne annule. Sans cette fenêtre (Firefox, Safari), télécharge directement.
+export async function enregistrer(nom, contenu, type = "application/json") {
+  if (!globalThis.showSaveFilePicker) {
+    telecharger(nom, contenu, type);
+    return true;
+  }
+  const extension = nom.slice(nom.lastIndexOf("."));
+  try {
+    const fichier = await globalThis.showSaveFilePicker({
+      suggestedName: nom,
+      types: [{ description: "Fichier Votons", accept: { [type]: [extension] } }],
+    });
+    const ecriture = await fichier.createWritable();
+    await ecriture.write(contenu);
+    await ecriture.close();
+    return true;
+  } catch (erreur) {
+    if (erreur.name === "AbortError") return false;
+    throw erreur;
+  }
+}
+
+export function telecharger(nom, contenu, type = "application/json") {
+  const url = URL.createObjectURL(contenu instanceof Blob ? contenu : new Blob([contenu], { type }));
   const lien = document.createElement("a");
   lien.href = url;
   lien.download = nom;

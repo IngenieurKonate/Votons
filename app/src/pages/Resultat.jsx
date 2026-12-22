@@ -1,4 +1,5 @@
 import { useOutletContext } from "react-router-dom";
+import Compteur from "../components/Compteur";
 import Portrait from "../components/Portrait";
 import VerifierComptage from "../components/VerifierComptage";
 import { DONNEES_FICTIVES } from "../services/elections";
@@ -41,10 +42,15 @@ function Publie({ election }) {
   if (enTete.length === 0) phrase = "Aucun candidat n'a reçu de voix";
   if (enTete.length > 1) phrase = `Égalité entre ${LISTE.format(enTete)} : pas de gagnant`;
 
+  // Les lignes arrivent de la plus petite à la plus grande, puis le gagnant est annoncé
+  const PAS = 0.35;
+  const retardDe = (i) => (lignes.length - 1 - i) * PAS;
+  const annonce = (lignes.length - 1) * PAS + 1.1;
+
   return (
-    <div className="carte pile">
+    <div className="carte pile resultat" style={{ "--annonce": `${annonce}s` }}>
       <h2>Résultat publié</h2>
-      <p className="grand-nombre">{phrase}</p>
+      <p className="grand-nombre resultat-phrase">{phrase}</p>
       <table className="voix">
         <thead className="masque">
           <tr>
@@ -55,8 +61,8 @@ function Publie({ election }) {
           </tr>
         </thead>
         <tbody>
-          {lignes.map(({ nom, voix, part, pourcentage }) => (
-            <tr key={nom}>
+          {lignes.map(({ nom, voix, part, pourcentage }, i) => (
+            <tr key={nom} className="resultat-ligne" style={{ "--retard": `${retardDe(i)}s` }}>
               <th scope="row">
                 <span className="candidat">
                   <Portrait nom={nom} />
@@ -68,8 +74,10 @@ function Publie({ election }) {
                   <span style={{ width: `${part * 100}%` }} />
                 </span>
               </td>
-              <td className="voix-nombre">{voix}</td>
-              <td className="voix-nombre">{pourcentage}</td>
+              <td className="voix-nombre">
+                <Compteur valeur={voix} retard={retardDe(i)} />
+              </td>
+              <td className="voix-nombre resultat-pourcentage">{pourcentage}</td>
             </tr>
           ))}
         </tbody>

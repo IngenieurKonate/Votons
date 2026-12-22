@@ -20,15 +20,17 @@ export default function Coffre({ election, compte, clef }) {
             {scrutateurs.map((s, i) => (
               <div key={s} className={`serrure serrure--${etatDe(s)} ${s === compte ? "serrure--moi" : ""}`}>
                 <span>{s === compte ? "Vous" : `Scrutateur ${i + 1}`}</span>
-                <svg viewBox="0 0 64 64" width="64" height="64">
-                  <circle className="serrure-anneau" cx="32" cy="32" r="29" />
-                  <g className="serrure-trou">
-                    <circle cx="32" cy="27" r="7" />
-                    <path d="M29 31h6l3 15H26z" />
-                  </g>
-                  <path className="serrure-coche" d="M20 33l8 8 16-17" />
-                </svg>
-                {s === compte && clef && <Clef tourne={clef === true} />}
+                <div className="serrure-dessin">
+                  <svg viewBox="0 0 64 64" width="64" height="64">
+                    <circle className="serrure-anneau" cx="32" cy="32" r="29" />
+                    <g className="serrure-trou">
+                      <circle cx="32" cy="27" r="7" />
+                      <path d="M29 31h6l3 15H26z" />
+                    </g>
+                    <path className="serrure-coche" d="M20 33l8 8 16-17" />
+                  </svg>
+                  {s === compte && clef && <Clef tourne={clef === true} />}
+                </div>
               </div>
             ))}
           </div>
@@ -45,11 +47,19 @@ export default function Coffre({ election, compte, clef }) {
   );
 }
 
+// La clé vue de trois quarts : elle arrive de devant, s'enfonce dans le trou (sa pointe passe
+// derrière la porte), puis tourne sur elle-même autour de sa longueur, comme une vraie clé
 const Clef = ({ tourne }) => (
-  <svg className={`clef ${tourne ? "clef--tourne" : ""}`} viewBox="0 0 32 84" width="32" height="84">
-    <path d="M13 0h6v50h-6zM19 4h8v6h-8zM19 15h6v6h-6z" />
-    <path fillRule="evenodd" d="M16 48a17 17 0 1 0 0 34 17 17 0 0 0 0-34zm0 9a8 8 0 1 1 0 16 8 8 0 0 1 0-16z" />
-  </svg>
+  <span className="clef-axe">
+    <span className="clef-glisse">
+      <svg className={`clef ${tourne ? "clef--tourne" : ""}`} viewBox="0 0 84 30" width="84" height="30">
+        <path
+          fillRule="evenodd"
+          d="M13 2a13 13 0 1 0 0 26 13 13 0 0 0 0-26zm0 8a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM25 12h59v6H25zM58 18h6v7h-6zM70 18h6v5h-6z"
+        />
+      </svg>
+    </span>
+  </span>
 );
 
 const Bulletins = () => (

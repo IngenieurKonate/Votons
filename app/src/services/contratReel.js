@@ -60,6 +60,8 @@ function traduire(erreur) {
   // La blockchain locale a redémarré, mais MetaMask continue avec ses anciens numéros de transaction
   const details = [erreur.message, erreur.error?.message, erreur.error?.data?.message, erreur.info?.error?.message].join(" ");
   if (/nonce too (high|low)/i.test(details)) return new Error("MetaMaskHistorique", { cause: erreur });
+  // Un compte d'essai qui n'est pas un compte de test de Hardhat : le nœud ne peut pas signer pour lui
+  if (/invalid account/i.test(details)) return new Error("CompteNonSignable", { cause: erreur });
   // La vraie cause reste visible dans la console du navigateur (F12), pour comprendre une panne
   console.error("Votons, erreur réseau :", erreur);
   // MetaMask passe par sa propre adresse de la blockchain, réglée dans ses réseaux

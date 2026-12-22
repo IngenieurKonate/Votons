@@ -349,13 +349,18 @@ a {
 }
 
 /* ---------- Accueil ---------- */
+/* Le texte à gauche, le logo entier à droite : les deux rétrécissent avec la fenêtre,
+   même quand MetaMask ou un autre panneau prend une partie de l'écran */
 .ouverture {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2rem;
   padding-block: 3rem;
 }
 
 .ouverture h1 {
-  font-size: clamp(2.75rem, 6vw, 4.75rem);
+  font-size: clamp(2.5rem, 5.4vw, 4.75rem);
   line-height: 1;
 }
 
@@ -382,10 +387,8 @@ a {
 }
 
 .ouverture-symbole {
-  position: absolute;
-  top: -1rem;
-  right: -11rem;
-  width: 30rem;
+  width: clamp(11rem, 24vw, 22rem);
+  height: auto;
 }
 
 .titre-ligne {
@@ -398,7 +401,36 @@ a {
 
 #liste-elections {
   scroll-margin-block: 2rem;
-  animation: deroule 0.25s ease-out;
+}
+
+/* Les élections apparaissent doucement, l'une après l'autre (--rang), sans rebond */
+#liste-elections .election {
+  animation: election-sort 0.6s calc(var(--rang) * 120ms) ease-out backwards;
+}
+
+@keyframes election-sort {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+#liste-elections .elections {
+  animation: apparait 0.4s ease-out backwards;
+}
+
+#liste-elections.liste--ferme .elections {
+  animation: election-rentre 0.25s ease-in forwards;
+}
+
+#liste-elections.liste--ferme .election {
+  animation: none;
+}
+
+@keyframes election-rentre {
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes deroule {
@@ -1354,35 +1386,76 @@ input[type="file"]:disabled + .bouton {
   stroke-dashoffset: 0;
 }
 
-/* La clé arrive par le bas, entre dans la serrure, puis tourne */
-.clef {
+/* La clé, en vraie 3D : la serrure garde la profondeur au lieu de tout aplatir */
+.serrure,
+.serrure-dessin {
+  transform-style: preserve-3d;
+}
+
+.serrure-dessin {
+  position: relative;
+  line-height: 0;
+}
+
+/* Le repère de la clé, posé sur le trou de la serrure et tourné de trois quarts vers nous */
+.clef-axe {
   position: absolute;
-  bottom: -56px;
-  left: calc(50% - 16px);
-  fill: var(--brume);
-  stroke: var(--nuit);
-  stroke-width: 1.5;
-  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.45));
-  transform-origin: 50% 2px;
-  animation: entre 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards;
+  left: 50%;
+  top: 42%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: rotateZ(-38deg) rotateY(52deg);
 }
 
-.clef--tourne {
-  animation:
-    entre 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards,
-    tourne-clef 1.6s 0.7s ease-in-out infinite;
+/* La clé glisse le long de son axe : elle arrive de devant et sa pointe entre de 24 px dans la porte */
+.clef-glisse {
+  position: absolute;
+  right: 0;
+  top: -20px;
+  width: 112px;
+  height: 40px;
+  transform-style: preserve-3d;
+  transform: translateX(30px);
+  animation: clef-entre 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
-@keyframes entre {
+@keyframes clef-entre {
   from {
     opacity: 0;
-    transform: translateY(90px);
+    transform: translateX(-90px);
+  }
+  25% {
+    opacity: 1;
   }
 }
 
-@keyframes tourne-clef {
-  50% {
-    transform: rotate(-80deg);
+.clef {
+  display: block;
+  width: 112px;
+  height: 40px;
+  fill: #c9c4d8;
+  stroke: var(--nuit);
+  stroke-width: 1.2;
+  transform-origin: 50% 50%;
+}
+
+/* Elle tourne d'un quart de tour sur elle-même, puis revient, tant que la preuve se calcule */
+.clef--tourne {
+  animation: clef-tourne 1.8s 0.9s ease-in-out infinite;
+}
+
+@keyframes clef-tourne {
+  0%,
+  15% {
+    transform: rotateX(0);
+  }
+  45%,
+  70% {
+    transform: rotateX(65deg);
+  }
+  100% {
+    transform: rotateX(0);
   }
 }
 
@@ -1408,7 +1481,7 @@ input[type="file"]:disabled + .bouton {
     font-size: 0.75rem;
   }
 
-  .serrure > svg:not(.clef) {
+  .serrure-dessin > svg {
     width: 52px;
     height: 52px;
   }
@@ -1480,10 +1553,17 @@ input[type="file"]:disabled + .bouton {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 700px) {
+  .ouverture {
+    grid-template-columns: 1fr;
+  }
+
   .ouverture-symbole {
     display: none;
   }
+}
+
+@media (max-width: 900px) {
 
   .etapes {
     grid-template-columns: repeat(3, 1fr);
@@ -1516,8 +1596,10 @@ input[type="file"]:disabled + .bouton {
     transition: none !important;
   }
 
-  #liste-elections,
-  .clef,
+  #liste-elections .election,
+  #liste-elections .elections,
+  .clef-glisse,
+  .clef--tourne,
   .bulletin-dessin {
     animation: none;
   }
@@ -1542,4 +1624,1193 @@ input[type="file"]:disabled + .bouton {
   .etapes {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+/* ---------- L'urne, pendant le vote (3D CSS, sans outil chargé) ---------- */
+.depot-carte {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-block: 1.5rem;
+  animation: apparait 0.3s;
+  overflow: hidden;
+}
+
+.depot {
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  height: 440px;
+  perspective: 900px;
+  perspective-origin: 50% -5%;
+}
+
+.depot-monde,
+.depot-place,
+.depot-flotte,
+.depot-moitie,
+.depot-boite {
+  transform-style: preserve-3d;
+}
+
+/* L'urne arrive en tournant : on voit tout de suite qu'elle a une profondeur */
+.depot-monde {
+  position: absolute;
+  inset: 0 28px 0 -28px; /* un peu à gauche : le reçu sort à droite */
+  transform-origin: 50% 260px;
+  transform: rotateX(-8deg) rotateY(-28deg);
+  animation: depot-entree 1s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+@keyframes depot-entree {
+  from {
+    transform: rotateX(-8deg) rotateY(-70deg);
+  }
+}
+
+/* ---- Le bulletin : 120 x 160, plié en 120 x 80 ---- */
+.depot-place {
+  position: absolute;
+  top: 46px;
+  left: calc(50% - 60px);
+  width: 120px;
+  height: 160px;
+  transition:
+    transform 0.6s ease-out,
+    opacity 0.3s;
+}
+
+.depot-flotte {
+  position: relative;
+  height: 100%;
+}
+
+.depot-moitie {
+  position: absolute;
+  inset-inline: 0;
+  height: 80px;
+}
+
+.depot-moitie--bas {
+  top: 80px;
+}
+
+/* La moitié du haut se rabat devant le choix et le cache (1 px devant, pour ne pas se confondre) */
+.depot-moitie--haut {
+  top: 0;
+  transform-origin: bottom;
+  transform: translateZ(1px);
+  animation: plie 0.8s 0.5s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+
+@keyframes plie {
+  to {
+    transform: translateZ(1px) rotateX(-180deg);
+  }
+}
+
+.depot-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  border: 2px solid var(--nuit);
+  background: var(--blanc);
+  backface-visibility: hidden;
+  transition: border-color 0.2s;
+}
+
+.depot-face--choix {
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-top: 2px dashed var(--brume);
+  border-radius: 0 0 8px 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.depot-face--choix .portrait {
+  width: 38px;
+  height: 38px;
+}
+
+/* Le dos du bulletin plié : le sceau, des deux côtés */
+.depot-face--arriere {
+  border-radius: 0 0 8px 8px;
+  transform: rotateY(180deg);
+}
+
+.depot-face--lignes {
+  justify-items: stretch;
+  gap: 0.625rem;
+  padding-inline: 1.25rem;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+.depot-face--lignes span {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ligne);
+}
+
+.depot-face--lignes span + span {
+  width: 60%;
+}
+
+.depot-face--dos {
+  border-radius: 0 0 8px 8px;
+  transform: rotateX(180deg);
+}
+
+.depot-sceau {
+  animation: sceau 0.45s 1.25s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+@keyframes sceau {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-20deg);
+  }
+}
+
+/* La preuve : le bulletin scellé tourne sur lui-même au-dessus de la fente */
+.depot--preuve .depot-flotte {
+  animation: tourne-bulletin 4s 1.4s linear infinite;
+}
+
+@keyframes tourne-bulletin {
+  50% {
+    transform: translateY(-12px) rotateY(180deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+/* L'envoi : le bulletin tombe dans la fente */
+.depot--envoi .depot-flotte {
+  animation: none;
+}
+
+.depot--envoi .depot-place {
+  transform: translateY(112px);
+  opacity: 0;
+  transition:
+    transform 0.9s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.2s 0.9s;
+}
+
+/* ---- L'urne : une boîte de 200 x 120 x 140 ---- */
+.depot-boite {
+  position: absolute;
+  top: 232px;
+  left: calc(50% - 100px);
+  width: 200px;
+  height: 120px;
+}
+
+.depot-cote {
+  position: absolute;
+  backface-visibility: hidden;
+  transition: box-shadow 0.3s;
+}
+
+.depot-cote--avant,
+.depot-cote--arriere {
+  inset: 0;
+}
+
+.depot-cote--avant {
+  background: linear-gradient(160deg, #3d3360, #221a3d 60%, var(--nuit));
+  box-shadow: inset 0 0 0 2px #4a4069;
+  transform: translateZ(70px);
+}
+
+.depot-cote--avant::before {
+  content: "";
+  position: absolute;
+  inset: 12px 16px 26px;
+  border: 2px solid #4a4069;
+  border-radius: 6px;
+}
+
+.depot-cote--arriere {
+  background: #1b1533;
+  transform: rotateY(180deg) translateZ(70px);
+}
+
+.depot-cote--gauche,
+.depot-cote--droite {
+  top: 0;
+  left: 30px;
+  width: 140px;
+  height: 120px;
+  background: linear-gradient(160deg, #2b2348, #120e24);
+  box-shadow: inset 0 0 0 2px #3a3157;
+}
+
+.depot-cote--droite {
+  transform: rotateY(90deg) translateZ(100px);
+}
+
+.depot-cote--gauche {
+  transform: rotateY(-90deg) translateZ(100px);
+}
+
+.depot-cote--dessus {
+  top: -10px;
+  left: 0;
+  width: 200px;
+  height: 140px;
+  background: linear-gradient(#6a5e93, #4a4069);
+  box-shadow: inset 0 0 0 2px #7a6fa3;
+  transform: rotateX(90deg) translateZ(60px);
+}
+
+.depot-fente {
+  position: absolute;
+  top: calc(50% - 6px);
+  left: calc(50% - 75px);
+  width: 150px;
+  height: 12px;
+  border-radius: 6px;
+  background: #0d0a1a;
+  box-shadow: inset 0 3px 4px #000;
+}
+
+/* La lumière du bulletin sur le dessus de l'urne, pendant la preuve */
+.depot-lumiere {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 45% 40% at 50% 50%, rgb(255 255 255 / 0.55), transparent);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.depot--preuve .depot-lumiere {
+  animation: lumiere 2s 1.4s ease-in-out infinite;
+}
+
+.depot--envoi .depot-lumiere {
+  animation: none;
+}
+
+@keyframes lumiere {
+  50% {
+    opacity: 1;
+  }
+}
+
+/* La coche (accepté) ou la croix (refusé), sur la face avant */
+.depot-signe {
+  position: absolute;
+  top: calc(44% - 28px);
+  left: calc(50% - 28px);
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity 0.3s 0.5s,
+    transform 0.45s 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.depot-signe circle {
+  fill: var(--blanc);
+}
+
+.depot-signe path {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 52;
+  stroke-dashoffset: 52;
+  transition: stroke-dashoffset 0.45s 0.8s ease-out;
+}
+
+.depot-signe--coche path {
+  stroke: var(--succes);
+}
+
+.depot-signe--croix path {
+  stroke: var(--erreur);
+}
+
+.depot--accepte .depot-signe--coche,
+.depot--refus .depot-signe--croix {
+  opacity: 1;
+  transform: none;
+}
+
+.depot--accepte .depot-signe--coche path,
+.depot--refus .depot-signe--croix path {
+  stroke-dashoffset: 0;
+}
+
+.depot--refus .depot-signe--croix {
+  transition-delay: 0.1s;
+}
+
+.depot--refus .depot-signe--croix path {
+  transition-delay: 0.35s;
+}
+
+/* La fente du reçu, verticale, sur le bord droit de la face avant : rien à voir avec la fente du bulletin */
+.depot-sortie {
+  position: absolute;
+  top: 34px;
+  right: 6px;
+  width: 6px;
+  height: 52px;
+  border-radius: 3px;
+  background: #0d0a1a;
+}
+
+/* Le reçu sort à l'horizontale, vers la droite, comme d'une imprimante */
+.depot-ticket-masque {
+  position: absolute;
+  top: 38px;
+  left: 189px;
+  width: 112px;
+  height: 46px;
+  overflow: hidden;
+}
+
+.depot-ticket {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0.25rem;
+  width: 104px;
+  height: 44px;
+  padding-inline: 0.5rem;
+  border: 1.5px solid var(--nuit);
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  background: var(--blanc);
+  box-shadow: 0 6px 10px -6px rgb(22 17 42 / 0.5);
+  transform: translateX(-100%);
+  transition: transform 1s 1.1s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+.depot-ticket img {
+  grid-row: span 2;
+}
+
+.depot-ticket span {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--violet);
+}
+
+.depot-ticket span + span {
+  width: 65%;
+  grid-column: 2;
+  background: var(--ligne);
+}
+
+.depot--accepte .depot-ticket {
+  transform: none;
+}
+
+/* Accepté : l'urne passe en vert, comme elle passe en rouge pour un refus */
+.depot--accepte .depot-cote--avant {
+  box-shadow:
+    inset 0 0 0 4px var(--succes),
+    0 0 30px 8px rgb(31 107 58 / 0.5);
+  transition-delay: 0.5s;
+}
+
+.depot--accepte .depot-cote--avant::before {
+  border-color: rgb(31 107 58 / 0.6);
+}
+
+.depot--accepte .depot-cote--droite,
+.depot--accepte .depot-cote--gauche,
+.depot--accepte .depot-cote--dessus {
+  box-shadow: inset 0 0 0 4px var(--succes);
+  transition-delay: 0.5s;
+}
+
+/* Refus : le bulletin ressort, tout passe en rouge, l'urne tremble et montre une croix */
+.depot--refus .depot-face {
+  border-width: 3px;
+  border-color: var(--erreur);
+  border-top-style: solid;
+}
+
+.depot--refus .depot-cote--avant {
+  box-shadow:
+    inset 0 0 0 4px var(--erreur),
+    0 0 30px 8px rgb(168 32 26 / 0.55);
+}
+
+.depot--refus .depot-cote--avant::before {
+  border-color: rgb(168 32 26 / 0.6);
+}
+
+.depot--refus .depot-cote--droite,
+.depot--refus .depot-cote--gauche,
+.depot--refus .depot-cote--dessus {
+  box-shadow: inset 0 0 0 4px var(--erreur);
+}
+
+.depot--refus .depot-boite {
+  animation: secoue 0.5s 0.1s;
+}
+
+@keyframes secoue {
+  20%,
+  60% {
+    translate: -8px 0;
+  }
+  40%,
+  80% {
+    translate: 8px 0;
+  }
+}
+
+.avancement-refus {
+  color: var(--erreur);
+  font-weight: 800;
+}
+
+.avancement--ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.875rem;
+}
+
+.avancement--ligne li {
+  gap: 0.5rem;
+}
+
+.recu-arrive {
+  animation: none;
+}
+
+@keyframes recu-monte {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .depot-monde,
+  .depot--preuve .depot-flotte,
+  .depot--preuve .depot-lumiere,
+  .depot--refus .depot-boite {
+    animation: none !important;
+  }
+
+  .depot-moitie--haut,
+  .depot-sceau {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
+
+/* ---------- Résultat annoncé ---------- */
+/* Chaque ligne arrive à son tour (--retard), sa barre pousse, puis le gagnant est annoncé (--annonce) */
+.resultat-ligne {
+  animation: resultat-ligne 0.4s var(--retard) backwards;
+}
+
+@keyframes resultat-ligne {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+.resultat-ligne .voix-barre > span > span {
+  transform-origin: left;
+  animation: resultat-barre 1s var(--retard) cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+}
+
+@keyframes resultat-barre {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.resultat-pourcentage {
+  animation: apparait 0.3s calc(var(--retard) + 0.8s) backwards;
+}
+
+.resultat-phrase {
+  animation: resultat-annonce 0.6s var(--annonce) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+@keyframes resultat-annonce {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resultat-ligne,
+  .resultat-ligne .voix-barre > span > span,
+  .resultat-pourcentage,
+  .resultat-phrase {
+    animation: none;
+  }
+}
+
+/* ---------- Recherche d'un reçu dans la blockchain ---------- */
+.chaine-carte {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding-block: 1.25rem 1rem;
+  animation: apparait 0.3s;
+}
+
+.chaine {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+.chaine-loupe {
+  fill: rgb(255 255 255 / 0.6);
+  stroke: var(--nuit);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  animation: chaine-loupe 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes chaine-loupe {
+  to {
+    transform: translateY(6px);
+  }
+}
+
+.chaine--trouve .chaine-loupe,
+.chaine--absent .chaine-loupe {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* Les bords s'effacent : la chaîne continue des deux côtés */
+.chaine-fenetre {
+  width: min(36rem, 100%);
+  padding-block: 1rem 0.25rem;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+.chaine-piste {
+  display: flex;
+  width: max-content;
+}
+
+.chaine-piste--arretee {
+  margin-inline: auto;
+}
+
+/* Deux fois les mêmes 7 blocs : décaler de la moitié donne une boucle sans saut */
+.chaine-piste--defile {
+  animation: chaine-defile 1.4s linear infinite;
+}
+
+@keyframes chaine-defile {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.chaine-bloc {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  width: 5.5rem;
+}
+
+/* Le lien entre deux blocs */
+.chaine-bloc::before {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  left: -1rem;
+  width: 2rem;
+  height: 3px;
+  background: var(--ardoise);
+}
+
+/* Un cube en 3D : la face avant, le dessus et le côté */
+.chaine-cube {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-top: 0.5rem;
+  background: var(--nuit);
+  color: var(--blanc);
+  font-weight: 800;
+  font-size: 1.25rem;
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1),
+    background 0.3s;
+}
+
+.chaine-cube::before,
+.chaine-cube::after {
+  content: "";
+  position: absolute;
+  transition: background 0.3s;
+}
+
+.chaine-cube::before {
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: 0.6rem;
+  background: #4a4069;
+  transform-origin: bottom;
+  transform: skewX(-45deg) translateX(0.3rem);
+}
+
+.chaine-cube::after {
+  top: 0;
+  left: 100%;
+  width: 0.6rem;
+  height: 100%;
+  background: #2b2348;
+  transform-origin: left;
+  transform: skewY(-45deg) translateY(-0.3rem);
+}
+
+.chaine-numero {
+  min-height: 1.2em;
+  color: var(--ardoise);
+}
+
+/* Trouvé : le bloc du vote monte et passe en vert ; absent : il passe en rouge */
+.chaine-bloc--trouve .chaine-cube {
+  transform: translateY(-10px);
+  background: var(--succes);
+  box-shadow: 0 10px 18px -6px rgb(31 107 58 / 0.6);
+}
+
+.chaine-bloc--trouve .chaine-cube::before {
+  background: #2f8a50;
+}
+
+.chaine-bloc--trouve .chaine-cube::after {
+  background: #144a28;
+}
+
+.chaine-bloc--trouve .chaine-numero {
+  color: var(--succes);
+  font-weight: 700;
+}
+
+.chaine-bloc--absent .chaine-cube {
+  background: var(--erreur);
+  animation: secoue 0.45s;
+}
+
+.chaine-bloc--absent .chaine-cube::before {
+  background: #c8433b;
+}
+
+.chaine-bloc--absent .chaine-cube::after {
+  background: #741510;
+}
+
+.chaine-signe {
+  animation: sceau 0.4s 0.15s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+.chaine-piste--arretee {
+  animation: apparait 0.25s;
+}
+
+/* La carte du reçu arrive juste après le bloc */
+.recu-arrive-tard {
+  animation: recu-monte 0.5s 0.5s cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chaine-loupe,
+  .chaine-piste--defile,
+  .chaine-bloc--absent .chaine-cube,
+  .chaine-signe,
+  .recu-arrive-tard {
+    animation: none;
+  }
+}
+
+/* ---------- Le tampon du responsable ---------- */
+.inscrits-carte {
+  position: relative;
+}
+
+/* Un tampon encreur : il tombe de haut, frappe la liste, qui tremble un peu */
+.tampon {
+  position: absolute;
+  z-index: 1;
+  top: 6rem;
+  left: 34%;
+  pointer-events: none;
+  transform: rotate(-12deg);
+  animation: tampon 0.5s cubic-bezier(0.5, 0, 0.75, 0) backwards;
+}
+
+.tampon span {
+  display: block;
+  padding: 0.5rem 1rem;
+  border: 4px double var(--succes);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--succes);
+  font-size: 1.375rem;
+  font-weight: 900;
+  font-stretch: 112%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  /* Une encre un peu irrégulière, comme un vrai tampon */
+  mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgb(0 0 0 / 0.75) 100%);
+}
+
+@keyframes tampon {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(2.6);
+  }
+  80% {
+    opacity: 1;
+  }
+}
+
+.inscrits-carte:has(.tampon) {
+  animation: tampon-choc 0.35s 0.45s;
+}
+
+@keyframes tampon-choc {
+  30% {
+    transform: translateY(3px);
+  }
+  60% {
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 520px) {
+  .tampon {
+    top: 5.5rem;
+    left: 22%;
+  }
+
+  .tampon span {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tampon,
+  .inscrits-carte:has(.tampon) {
+    animation: none;
+  }
+}
+
+/* ---------- L'admin ouvre ou ferme une étape ---------- */
+.annonce {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  animation: annonce-arrive 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes annonce-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+.annonce-titre {
+  font-size: 1.125rem;
+}
+
+/* Une onde verte part du cadenas */
+.annonce-icone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgb(31 107 58 / 0.1);
+}
+
+.annonce-icone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--succes);
+  animation: annonce-onde 1.2s 0.5s ease-out 2 backwards;
+}
+
+@keyframes annonce-onde {
+  from {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.annonce-corps {
+  fill: var(--succes);
+}
+
+.annonce-trou {
+  fill: var(--blanc);
+}
+
+.annonce-anse {
+  fill: none;
+  stroke: var(--succes);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* Ouvert : l'anse se soulève et pivote ; fermé : elle descend et se verrouille */
+.annonce--ouvre .annonce-anse {
+  transform-origin: 33px 22px;
+  animation: annonce-ouvre 0.7s 0.25s cubic-bezier(0.3, 1.5, 0.5, 1) forwards;
+}
+
+@keyframes annonce-ouvre {
+  to {
+    transform: translateY(-5px) rotate(22deg);
+  }
+}
+
+/* Le dessin a de la marge (viewBox) : l'anse ouverte reste dans le rond */
+.annonce-icone svg {
+  overflow: visible;
+}
+
+.annonce--ferme .annonce-anse {
+  animation: annonce-ferme 0.5s 0.25s cubic-bezier(0.5, 0, 0.3, 1.4) backwards;
+}
+
+@keyframes annonce-ferme {
+  from {
+    transform: translateY(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annonce,
+  .annonce-icone::after,
+  .annonce--ferme .annonce-anse {
+    animation: none;
+  }
+
+  .annonce--ouvre .annonce-anse {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
+
+/* ---------- Créer son secret, puis le code pour l'agent ---------- */
+/* L'élément le plus important de la page : une clé qui flotte et brille, et le bouton */
+.secret-creer {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding-block: 2.25rem 1.75rem;
+  text-align: center;
+}
+
+.secret-creer .bouton {
+  min-width: 15rem;
+  font-size: 1.0625rem;
+}
+
+/* La carte d'électeur flotte ; au clic, elle se retourne et montre son sceau */
+.carte-electeur {
+  width: 150px;
+  height: 94px;
+  margin-bottom: 0.5rem;
+  perspective: 700px;
+  animation: carte-flotte 3.2s ease-in-out infinite;
+}
+
+@keyframes carte-flotte {
+  50% {
+    transform: translateY(-6px) rotate(-2deg);
+  }
+}
+
+.carte-electeur-tourne {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(-14deg) rotateX(8deg);
+  transition: transform 0.8s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.carte-electeur--retournee .carte-electeur-tourne {
+  transform: rotateY(180deg);
+}
+
+.carte-electeur-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  box-shadow: 0 14px 18px -10px rgb(22 17 42 / 0.45);
+}
+
+.carte-electeur-face--avant {
+  background: linear-gradient(135deg, #2b2348, var(--nuit) 70%);
+}
+
+.carte-electeur-face--dos {
+  display: grid;
+  place-items: center;
+  background: var(--blanc);
+  border: 2px solid var(--nuit);
+  transform: rotateY(180deg);
+}
+
+.carte-electeur--retournee .carte-electeur-face--dos img {
+  animation: sceau 0.45s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+.carte-electeur-puce {
+  fill: #c9b98a;
+}
+
+.carte-electeur-puce-traits {
+  fill: none;
+  stroke: #8f7f52;
+  stroke-width: 1.2;
+}
+
+.carte-electeur-ligne {
+  fill: var(--blanc);
+}
+
+.carte-electeur-ligne--pale {
+  fill: #5a4f7d;
+}
+
+/* Blanc : le violet est réservé au logo, au reçu et au résultat */
+.carte-electeur-bouclier {
+  fill: var(--blanc);
+}
+
+.carte-electeur-coche {
+  fill: none;
+  stroke: var(--nuit);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Le reflet glisse sur la carte */
+.carte-electeur-reflet {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transform: translateX(-120%) skewX(-15deg);
+  animation: carte-reflet 3.2s 0.8s ease-in-out infinite;
+}
+
+@keyframes carte-reflet {
+  0%,
+  55% {
+    transform: translateX(-120%) skewX(-15deg);
+  }
+  100% {
+    transform: translateX(380%) skewX(-15deg);
+  }
+}
+
+.secret-garde {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--succes);
+  font-weight: 700;
+  animation: annonce-arrive 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.secret-garde span {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--succes);
+  color: var(--blanc);
+  font-size: 0.875rem;
+}
+
+/* Le code pour l'agent : maintenant, c'est lui qui compte */
+.code-agent {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 2px solid var(--nuit);
+  border-radius: var(--rayon);
+  animation: recu-monte 0.5s 0.2s cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+}
+
+.code-agent h3 {
+  font-size: 1.25rem;
+}
+
+.code-agent-corps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.code-agent-code {
+  flex: 1 1 16rem;
+  padding: 0.875rem 1rem;
+  border-radius: 8px;
+  background: var(--porcelaine);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.code-agent-qr {
+  flex: none;
+  border: 1px solid var(--ligne);
+  border-radius: 8px;
+  animation: apparait 0.4s 1.4s backwards;
+}
+
+/* Le petit bouton qui ouvre « Vérifier mon inscription » */
+.deroulant {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--ligne);
+  border-radius: 999px;
+  background: var(--blanc);
+  color: var(--nuit);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deroulant:hover {
+  border-color: var(--nuit);
+}
+
+.verification-ouverte {
+  animation: apparait 0.25s;
+}
+
+.verification-ouverte .deroulant {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carte-electeur,
+  .carte-electeur-reflet,
+  .secret-garde,
+  .code-agent,
+  .code-agent-qr,
+  .verification-ouverte {
+    animation: none;
+  }
+}
+
+/* ---------- Le ticket de l'urne devient le reçu ---------- */
+.depot-carte {
+  position: relative;
+}
+
+/* Pendant l'envol, la grande carte et l'urne s'effacent : il ne reste que le ticket qui grandit */
+.depot-carte--envol {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transition:
+    border-color 0.4s,
+    background 0.4s,
+    box-shadow 0.4s;
+}
+
+.depot-carte--envol .depot,
+.depot-carte--envol .avancement {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.depot-envol {
+  position: absolute;
+  z-index: 5;
+  display: none;
+  overflow: hidden;
+  padding: 1.5rem;
+  border: 1.5px solid var(--ligne);
+  background: var(--blanc);
+  box-shadow: 0 20px 40px -20px rgb(22 17 42 / 0.35);
+}
+
+.depot-carte--envol .depot-envol {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  align-content: flex-start;
+}
+
+/* Le logo et la barre violette du ticket prennent la place du titre du reçu */
+.depot-envol img,
+.depot-envol span {
+  align-self: flex-start;
+  opacity: 0;
+  animation: envol-contenu 0.3s 0.4s forwards;
+}
+
+.depot-envol span {
+  width: 55%;
+  height: 1.75rem;
+  margin-top: 0.85rem;
+  border-radius: 6px;
+  background: var(--violet);
+}
+
+@keyframes envol-contenu {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Le reçu arrive à la place exacte du ticket : son contenu apparaît, la carte ne bouge pas */
+.recu-arrive .recu > * {
+  animation: apparait 0.35s backwards;
 }

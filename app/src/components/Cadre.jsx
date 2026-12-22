@@ -17,6 +17,15 @@ function pagePrecedente(pathname) {
   return null;
 }
 
+// Où mène le logo : d'une page de rôle (Agent, Résultat...) à la première page de l'élection,
+// et de cette première page (ou de l'accueil d'un espace) à l'accueil du site
+function pageDuLogo(pathname) {
+  const [, espace, election, suite] = pathname.match(/^(\/officiels)?(\/elections\/\d+)?(\/[^/]+)?\/?$/) ?? [];
+  if (election && suite) return `${espace ?? ""}${election}`;
+  if (espace && suite) return espace;
+  return "/";
+}
+
 // Ce qui entoure toutes les pages : en-tête, contenu, pied de page.
 // `officiels` : l'espace des officiels. L'en-tête y montre le compte connecté.
 export default function Cadre({ officiels = false }) {
@@ -45,8 +54,8 @@ export default function Cadre({ officiels = false }) {
       )}
       <header className="entete">
         <div className="contenu">
-          <Link className="entete-logo" to={officiels ? "/officiels" : "/"}>
-            <img src="/votons_logotype.svg" alt="Votons, accueil" width="134" height="40" />
+          <Link className="entete-logo" to={pageDuLogo(pathname)}>
+            <img src="/votons_logotype.svg" alt="Votons" width="134" height="40" />
             {officiels && <span className="etiquette">Officiels</span>}
           </Link>
           {officiels && <div ref={setPlaceDuCompte} />}

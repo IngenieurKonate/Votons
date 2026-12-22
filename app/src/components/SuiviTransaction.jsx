@@ -2,7 +2,8 @@ import { RESEAU_VOULU, SEPOLIA } from "../services/reseaux";
 import MessageErreur from "./MessageErreur";
 
 // `etat` vaut "enCours", "confirme" ou "erreur". Sans état, rien ne s'affiche.
-export default function SuiviTransaction({ etat, transaction, reseau = RESEAU_VOULU, erreur }) {
+// `titre` dit ce qui a réussi (« Inscription réussie ») ; sans lui, « Action réussie ».
+export default function SuiviTransaction({ etat, transaction, reseau = RESEAU_VOULU, erreur, titre }) {
   if (!etat) return null;
   if (etat === "erreur") return <MessageErreur code={erreur} />;
 
@@ -26,7 +27,7 @@ export default function SuiviTransaction({ etat, transaction, reseau = RESEAU_VO
             <path d="M6 11.5l3.3 3.3L16 8" fill="none" stroke="#fff" strokeWidth="2.2" />
           </svg>
           <span>
-            <strong>Action réussie</strong>
+            <strong>{titre ?? "Action réussie"}</strong>
             {reseau === SEPOLIA && transaction && (
               <a
                 href={`https://sepolia.etherscan.io/tx/${transaction}`}

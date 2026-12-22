@@ -1,21 +1,45 @@
-import { ETAPE, NOMS_ETAPES } from "./etapes";
+import { ETAPE } from "./etapes";
 
 // Les 3 actions de l'admin, dans l'ordre. `nom` est celui de la fonction du contrat.
+// `fait` s'écrit dans le bouton une fois l'action faite, `annonce` s'affiche juste après.
 const ACTIONS = [
-  { nom: "ouvrirInscriptions", titre: "Ouvrir les inscriptions", etape: ETAPE.CREATION },
-  { nom: "fermerInscriptions", titre: "Fermer les inscriptions", etape: ETAPE.INSCRIPTIONS },
-  { nom: "fermerVote", titre: "Fermer le vote", etape: ETAPE.VOTE },
+  {
+    nom: "ouvrirInscriptions",
+    titre: "Ouvrir les inscriptions",
+    fait: "Inscriptions ouvertes",
+    annonce: "Les inscriptions sont ouvertes",
+    ouvre: true,
+    etape: ETAPE.CREATION,
+  },
+  {
+    nom: "fermerInscriptions",
+    titre: "Fermer les inscriptions",
+    fait: "Inscriptions fermées",
+    annonce: "Les inscriptions sont fermées",
+    ouvre: false,
+    etape: ETAPE.INSCRIPTIONS,
+  },
+  {
+    nom: "fermerVote",
+    titre: "Fermer le vote",
+    fait: "Vote fermé",
+    annonce: "Le vote est fermé",
+    ouvre: false,
+    etape: ETAPE.VOTE,
+  },
 ];
 
-// Ajoute à chaque action la raison qui la bloque. Sans raison, elle est possible.
+// Ajoute à chaque action son statut : "fait", "plusTard" ou "possible".
+// `raison` explique seulement ce qui bloque une action possible (une clé qui manque).
 export function actionsAdmin(election) {
-  return ACTIONS.map((action) => ({ ...action, raison: raisonBlocage(action, election) }));
+  return ACTIONS.map((action) => {
+    if (election.etape > action.etape) return { ...action, statut: "fait" };
+    if (election.etape < action.etape) return { ...action, statut: "plusTard" };
+    return { ...action, statut: "possible", raison: raisonBlocage(action, election) };
+  });
 }
 
 function raisonBlocage(action, election) {
-  if (election.etape > action.etape) return "Fait";
-  if (election.etape < action.etape) return `Possible à l'étape ${NOMS_ETAPES[action.etape]}`;
-
   const manquantes = election.scrutateurs.length - election.nombreCles;
   if (action.nom === "ouvrirInscriptions" && manquantes > 0) {
     return manquantes === 1

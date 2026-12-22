@@ -7,7 +7,7 @@ import ChoixPhoto from "../components/ChoixPhoto";
 import ComptePret from "../components/ComptePret";
 import SuiviTransaction from "../components/SuiviTransaction";
 import { useSession, utiliserCompte } from "../services/compte";
-import { AIDES_ESSAI, COMPTE_FICTIF, COMPTES_EXEMPLE, creerElection } from "../services/elections";
+import { AIDES_ESSAI, COMPTE_FICTIF, COMPTES_DEMO, COMPTES_EXEMPLE, creerElection } from "../services/elections";
 import { exempleTetouan } from "../services/exempleTetouan";
 import {
   MAX_CANDIDATS,
@@ -88,7 +88,9 @@ export default function CreerElection() {
             leger
             disabled={enCours}
             onClick={() => {
-              remplacer(exempleTetouan(COMPTES_EXEMPLE));
+              // Avec MetaMask, les rôles vont aux comptes MetaMask de l'équipe (sans l'admin, qui crée)
+              const comptes = mode === "metamask" && COMPTES_DEMO ? COMPTES_DEMO.slice(1) : COMPTES_EXEMPLE;
+              remplacer(exempleTetouan(comptes));
               setPhotos([]);
             }}
           >

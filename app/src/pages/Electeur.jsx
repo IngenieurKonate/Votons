@@ -4,14 +4,19 @@ import Bouton from "../components/Bouton";
 import Champ from "../components/Champ";
 import ChoixFichier from "../components/ChoixFichier";
 import Copier from "../components/Copier";
+import CarteElecteur from "../components/CarteElecteur";
+import CodeInscription from "../components/CodeInscription";
+import MessageErreur from "../components/MessageErreur";
 import Vote from "../components/Vote";
 import { creerSecret, empreinteSecret } from "../services/calculs";
 import { AWA } from "../services/donneesFictives";
 import { AIDES_ESSAI } from "../services/elections";
 import { messageErreur } from "../services/erreurs";
 import { ETAPE } from "../services/etapes";
-import { contenuFichier, lireFichier, nomFichier, SECRET, telecharger } from "../services/fichiers";
+import { contenuFichier, enregistrer, lireFichier, nomFichier, SECRET } from "../services/fichiers";
 import { estInscrit } from "../services/inscription";
+
+const mouvementReduit = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export default function Electeur() {
   const election = useOutletContext();
@@ -46,60 +51,58 @@ export default function Electeur() {
 function CreationSecret() {
   const election = useOutletContext();
   const [secret, setSecret] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState(null);
 
-  const sauvegarder = (valeur) =>
-    telecharger(nomFichier(SECRET, election), contenuFichier(SECRET, election, valeur));
-
-  function creer() {
+  // Le secret n'est gardé qu'une fois enregistré : sans son fichier, l'électeur ne pourrait pas voter
+  async function creer() {
+    setErreur(null);
+    setEnCours(true);
     const nouveau = creerSecret();
-    setSecret(nouveau);
-    sauvegarder(nouveau);
+    // La carte met 1,6 s à se retourner et à recevoir son sceau : on la laisse finir, même si
+    // le fichier part tout de suite (navigateur sans fenêtre « Enregistrer sous »)
+    const animation = new Promise((fin) => setTimeout(fin, mouvementReduit() ? 0 : 1600));
+    try {
+      const garde = await enregistrer(nomFichier(SECRET, election), contenuFichier(SECRET, election, nouveau));
+      await animation;
+      if (garde) setSecret(nouveau);
+    } catch {
+      setErreur("EnregistrementImpossible");
+    }
+    setEnCours(false);
   }
 
-  const code = secret === null ? "" : String(empreinteSecret(secret));
+  if (secret === null)
+    return (
+      <div className="carte secret-creer">
+        <CarteElecteur retournee={enCours} />
+        <Bouton disabled={enCours} onClick={creer}>
+          {enCours ? "Enregistrez votre carte…" : "Créer mon secret"}
+        </Bouton>
+        <p className="secondaire">Gardez ce fichier. Sans lui, vous ne pouvez pas voter.</p>
+        {erreur && <MessageErreur code={erreur} />}
+      </div>
+    );
 
   return (
     <div className="carte pile">
-      <h3>1. Créer mon secret</h3>
-      <p>
-        Le site crée un secret dans votre navigateur et le télécharge dans un fichier. Vous en
-        aurez besoin pour voter.
+      <p className="secret-garde" role="status">
+        <span aria-hidden="true">✓</span>
+        Votre carte d'électeur secrète est créée et enregistrée sur votre appareil.
       </p>
-      <div className="message message--attention">
-        <strong>Gardez bien ce fichier</strong>
-        Si vous le perdez, vous ne pourrez pas voter. Ne le donnez à personne, pas même à l'agent.
-      </div>
-      {secret === null ? (
-        <div>
-          <Bouton onClick={creer}>Créer mon secret</Bouton>
-        </div>
-      ) : (
-        <>
-          <div className="champ">
-            <strong>Mon code d'inscription</strong>
-            <span className="secondaire">
-              Donnez ce code à l'agent, avec votre carte d'identité. Il ne révèle pas votre secret.
-            </span>
-            <output className="code repere">{code}</output>
-          </div>
-          <div className="actions actions--debut">
-            <Copier texte={code}>Copier le code</Copier>
-            <Bouton leger onClick={() => sauvegarder(secret)}>
-              Télécharger à nouveau
-            </Bouton>
-          </div>
-        </>
-      )}
+      <CodeInscription code={String(empreinteSecret(secret))} election={election} />
     </div>
   );
 }
 
+// Avant le vote, l'électeur peut vérifier que l'agent l'a bien mis dans la liste
 function Verification() {
   const election = useOutletContext();
   const [secret, setSecret] = useState(null);
   const [cnie, setCnie] = useState("");
   const [erreurFichier, setErreurFichier] = useState();
   const [reponse, setReponse] = useState(null); // { inscrit } ou { erreur }
+  const [ouvert, setOuvert] = useState(false);
 
   function charger(texte) {
     setReponse(null);
@@ -125,10 +128,23 @@ function Verification() {
   if (secret === null) raison = "Chargez votre fichier secret";
   else if (!cnie.trim()) raison = "Écrivez votre numéro de CNIE";
 
+  // Fermé au départ : un petit bouton l'ouvre, pour laisser la place à l'essentiel
+  const bascule = (
+    <button
+      type="button"
+      className="deroulant"
+      aria-expanded={ouvert}
+      onClick={() => setOuvert(!ouvert)}
+    >
+      Vérifier mon inscription
+      <span aria-hidden="true">{ouvert ? "▴" : "▾"}</span>
+    </button>
+  );
+  if (!ouvert) return <div>{bascule}</div>;
+
   return (
-    <form className="carte pile" onSubmit={verifier}>
-      <h3>{election.etape === ETAPE.INSCRIPTIONS && "2. "}Vérifier mon inscription</h3>
-      <p>Après votre passage chez l'agent, vérifiez que vous êtes bien dans la liste.</p>
+    <form className="carte pile verification-ouverte" onSubmit={verifier}>
+      {bascule}
       <ChoixFichier
         nom="Mon fichier secret"
         lire={charger}
@@ -137,7 +153,6 @@ function Verification() {
       />
       <Champ
         nom="Mon numéro de CNIE"
-        aide="Il reste dans votre navigateur."
         value={cnie}
         erreur={reponse?.erreur}
         onChange={({ target }) => {
@@ -165,10 +180,11 @@ function Verification() {
       </div>
       {reponse && !reponse.erreur && (
         <div className={`message ${reponse.inscrit ? "message--succes" : ""}`} role="status">
-          <strong>{reponse.inscrit ? "Vous êtes inscrit" : "Vous n'êtes pas encore inscrit"}</strong>
-          {reponse.inscrit
-            ? "Votre empreinte est dans la liste. Gardez votre fichier pour le jour du vote."
-            : "Vérifiez votre numéro et votre fichier. S'ils sont justes, retournez voir l'agent."}
+          <strong>
+            {reponse.inscrit
+              ? "Vous êtes inscrit."
+              : "Pas encore inscrit : vérifiez votre numéro et votre fichier, ou revoyez l'agent."}
+          </strong>
         </div>
       )}
     </form>

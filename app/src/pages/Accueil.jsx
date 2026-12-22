@@ -13,12 +13,25 @@ export default function Accueil() {
   const { donnees: elections, erreur } = useElections();
   const [ouverte, setOuverte] = useState(dejaOuverte);
   const [aMontrer, setAMontrer] = useState(false); // vrai juste après un clic
+  const [fermeture, setFermeture] = useState(false); // la liste rentre dans le bouton
   const liste = useRef(null);
 
   function basculer() {
-    dejaOuverte = !ouverte;
-    setOuverte(dejaOuverte);
-    setAMontrer(dejaOuverte);
+    if (fermeture) return;
+    if (ouverte) {
+      // On laisse la liste rentrer avant de la cacher
+      dejaOuverte = false;
+      const reduit = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      setFermeture(true);
+      setTimeout(() => {
+        setOuverte(false);
+        setFermeture(false);
+      }, reduit ? 0 : 250);
+      return;
+    }
+    dejaOuverte = true;
+    setOuverte(true);
+    setAMontrer(true);
   }
 
   // Après le clic, la page descend si la liste dépasse le bas de l'écran. Une seule fois :
@@ -49,7 +62,7 @@ export default function Accueil() {
             aria-controls="liste-elections"
             onClick={basculer}
           >
-            {ouverte ? "Masquer les élections" : "Voir les élections"}
+            {ouverte && !fermeture ? "Masquer les élections" : "Voir les élections"}
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2.2" />
             </svg>
@@ -58,14 +71,20 @@ export default function Accueil() {
         <img className="ouverture-symbole" src="/votons_symbole.svg" alt="" />
       </section>
 
-      <section id="liste-elections" ref={liste} aria-label="Les élections" hidden={!ouverte}>
+      <section
+        id="liste-elections"
+        ref={liste}
+        className={fermeture ? "liste--ferme" : undefined}
+        aria-label="Les élections"
+        hidden={!ouverte}
+      >
         {erreur && <MessageErreur code={erreur} />}
         {!elections && !erreur && <Chargement>Chargement des élections</Chargement>}
         {elections?.length === 0 && <p>Aucune élection pour le moment.</p>}
         {elections?.length > 0 && (
           <ul className="elections">
-            {elections.map((e) => (
-              <li key={e.id} className="election">
+            {elections.map((e, i) => (
+              <li key={e.id} className="election" style={{ "--rang": Math.min(i, 10) }}>
                 <Link to={`/elections/${e.id}`}>{e.nom}</Link>
                 <span>Étape : {NOMS_ETAPES[e.etape]}</span>
                 <span className="election-dates">Vote {periode(e.debutVote, e.finVote)}</span>

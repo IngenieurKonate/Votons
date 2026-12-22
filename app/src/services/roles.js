@@ -62,7 +62,7 @@ export function aFaire(election, chemin, compte, maintenant = Date.now() / 1000)
   const { etape } = election;
   if (chemin === "administrateur") {
     if (etape === ETAPE.VOTE && maintenant < election.finVote) return undefined;
-    return actionsAdmin(election).find(({ raison }) => !raison)?.titre;
+    return actionsAdmin(election).find(({ statut, raison }) => statut === "possible" && !raison)?.titre;
   }
   if (chemin === "agent" && etape === ETAPE.INSCRIPTIONS) return "Inscrire les électeurs";
   if (chemin === "responsable" && etape === ETAPE.VALIDATION && !election.valides.includes(compte))

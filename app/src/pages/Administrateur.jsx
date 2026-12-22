@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import AnnonceEtape from "../components/AnnonceEtape";
 import Bouton from "../components/Bouton";
 import CadreOfficiel from "../components/CadreOfficiel";
 import Confirmation from "../components/Confirmation";
@@ -30,10 +31,13 @@ export default function Administrateur() {
   const election = useOutletContext();
   const { suivi, enCours, lancer } = useAction();
   const [aConfirmer, setAConfirmer] = useState(null);
+  // La dernière action réussie, annoncée sous les boutons
+  const [annonce, setAnnonce] = useState(null);
 
-  function executer(action) {
+  async function executer(action) {
     setAConfirmer(null);
-    lancer(() => CONTRAT[action.nom](election.id));
+    setAnnonce(null);
+    if (await lancer(() => CONTRAT[action.nom](election.id))) setAnnonce(action);
   }
 
   return (
@@ -65,20 +69,25 @@ export default function Administrateur() {
           <ul className="liste-actions">
             {actionsAdmin(election).map((action) => (
               <li key={action.nom}>
+                {/* L'état est écrit dans le bouton : rien à lire à côté */}
                 <Bouton
                   raison={action.raison}
-                  disabled={enCours}
+                  disabled={enCours || action.statut !== "possible"}
                   onClick={() =>
                     AVERTISSEMENTS[action.nom] ? setAConfirmer(action) : executer(action)
                   }
                 >
-                  {action.titre}
+                  {action.statut === "fait" ? `✓ ${action.fait}` : action.titre}
                 </Bouton>
               </li>
             ))}
           </ul>
         </div>
-        <SuiviTransaction {...suivi} />
+        {annonce && suivi.etat === "confirme" ? (
+          <AnnonceEtape action={annonce} transaction={suivi.transaction} />
+        ) : (
+          <SuiviTransaction {...suivi} />
+        )}
       </CadreOfficiel>
 
       {aConfirmer && (
