@@ -20,7 +20,7 @@ const adresse = (n) => "0x" + n.toString(16).padStart(40, "0");
 
 // Awa, l'électrice d'exemple. Elle est déjà inscrite aux élections 1 et 3.
 export const AWA = { cnie: "AB123456", secret: 20261219n };
-export const FEUILLE_AWA = String(
+const FEUILLE_AWA = String(
   calculerFeuille(encoderCnie(AWA.cnie), empreinteSecret(AWA.secret)),
 );
 

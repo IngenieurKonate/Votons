@@ -539,13 +539,6 @@ a {
   }
 }
 
-@keyframes deroule {
-  from {
-    opacity: 0;
-    transform: translateY(-0.75rem);
-  }
-}
-
 .elections {
   border-top: 2px solid var(--nuit);
 }

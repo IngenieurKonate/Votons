@@ -69,7 +69,7 @@ export async function enregistrer(nom, contenu, type = "application/json") {
   }
 }
 
-export function telecharger(nom, contenu, type = "application/json") {
+function telecharger(nom, contenu, type = "application/json") {
   const url = URL.createObjectURL(contenu instanceof Blob ? contenu : new Blob([contenu], { type }));
   const lien = document.createElement("a");
   lien.href = url;

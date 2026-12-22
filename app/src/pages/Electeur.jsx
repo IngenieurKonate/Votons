@@ -3,7 +3,6 @@ import { useOutletContext } from "react-router-dom";
 import Bouton from "../components/Bouton";
 import Champ from "../components/Champ";
 import ChoixFichier from "../components/ChoixFichier";
-import Copier from "../components/Copier";
 import CarteElecteur from "../components/CarteElecteur";
 import CodeInscription from "../components/CodeInscription";
 import MessageErreur from "../components/MessageErreur";
