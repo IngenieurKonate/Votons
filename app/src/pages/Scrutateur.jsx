@@ -4,6 +4,7 @@ import Bouton from "../components/Bouton";
 import CadreOfficiel from "../components/CadreOfficiel";
 import ChoixFichier from "../components/ChoixFichier";
 import Coffre from "../components/Coffre";
+import MessageErreur from "../components/MessageErreur";
 import SuiviTransaction from "../components/SuiviTransaction";
 import { clePublique, creerCleScrutateur, memePoint } from "../services/calculs";
 import { useCompte } from "../services/compte";
@@ -18,7 +19,7 @@ import {
 } from "../services/elections";
 import { messageErreur } from "../services/erreurs";
 import { ETAPE } from "../services/etapes";
-import { CLE, contenuFichier, lireFichier, nomFichier, telecharger } from "../services/fichiers";
+import { CLE, contenuFichier, enregistrer, lireFichier, nomFichier } from "../services/fichiers";
 import { RESEAU_VOULU, SEPOLIA } from "../services/reseaux";
 import { compterVoix } from "../services/resultat";
 import { compter } from "../services/textes";
@@ -56,8 +57,10 @@ function Scene({ clef, phrase, suivi, children }) {
         </p>
         {children}
       </section>
-      {/* Le coffre montre déjà l'attente et la réussite : il reste l'erreur, et le lien Etherscan */}
-      {(suivi?.etat === "erreur" || (suivi?.etat === "confirme" && RESEAU_VOULU === SEPOLIA)) && (
+      {/* Le coffre montre déjà la clé qui tourne et la réussite : il reste l'attente sans clé,
+          l'erreur, et le lien Etherscan */}
+      {((suivi?.etat === "enCours" && clef !== true) ||
+        suivi?.etat === "erreur" || (suivi?.etat === "confirme" && RESEAU_VOULU === SEPOLIA)) && (
         <SuiviTransaction {...suivi} />
       )}
     </>
@@ -68,19 +71,31 @@ function CreationCle() {
   const election = useOutletContext();
   const compte = useCompte();
   const [cle, setCle] = useState(null);
+  const [sauvegarde, setSauvegarde] = useState(); // "enCours" ou "erreur"
   const { suivi, enCours, lancer } = useAction();
   const publiee = Boolean(election.cles[compte]);
   const attendues = election.scrutateurs.length - election.nombreCles;
 
-  const sauvegarder = (sk) =>
-    telecharger(nomFichier(CLE, election), contenuFichier(CLE, election, sk));
+  // Renvoie true seulement si le fichier est bien enregistré
+  async function sauvegarder(sk) {
+    setSauvegarde("enCours");
+    try {
+      const garde = await enregistrer(nomFichier(CLE, election), contenuFichier(CLE, election, sk));
+      setSauvegarde(undefined);
+      return garde;
+    } catch {
+      setSauvegarde("erreur");
+      return false;
+    }
+  }
 
-  function creer() {
-    // Si la publication échoue, on garde la même clé : le fichier déjà téléchargé reste bon
+  async function creer() {
+    // Si la publication échoue, on garde la même clé : le fichier déjà enregistré reste bon
     const nouvelle = cle ?? creerCleScrutateur();
     if (!cle) {
+      // Rien n'est publié sans fichier : une clé publiée puis perdue bloquerait le résultat
+      if (!(await sauvegarder(nouvelle.sk))) return;
       setCle(nouvelle);
-      sauvegarder(nouvelle.sk);
       clesDeCetOnglet.set(repere(election, compte), nouvelle.sk);
     }
     // Avec les vrais contrats, le site crée d'abord la preuve que vous connaissez votre clé
@@ -88,23 +103,25 @@ function CreationCle() {
   }
 
   let phrase = "Créez votre clé pour fermer votre serrure";
-  if (enCours) phrase = "Votre serrure se ferme…";
+  if (sauvegarde === "enCours") phrase = "Choisissez où garder votre clé";
+  else if (enCours) phrase = "Votre serrure se ferme…";
   else if (publiee)
     phrase = attendues > 0 ? `Serrure fermée. Encore ${compter(attendues, "clé")} attendue${attendues > 1 ? "s" : ""}` : "Le coffre est fermé";
 
   return (
     <Scene clef={enCours} phrase={phrase} suivi={suivi}>
-      {!publiee && !enCours && <Bouton onClick={creer}>Créer ma clé</Bouton>}
+      {!publiee && !enCours && <Bouton disabled={sauvegarde === "enCours"} onClick={creer}>{cle ? "Publier ma clé" : "Créer ma clé"}</Bouton>}
       {(!publiee || cle) && (
         <p className="secondaire">
-          <strong>Gardez bien le fichier téléchargé</strong> : sans lui, le résultat ne pourra jamais être publié.
+          <strong>Gardez bien le fichier de votre clé</strong> : sans lui, le résultat ne pourra jamais être publié.
         </p>
       )}
       {cle && !enCours && (
         <button type="button" className="lien" onClick={() => sauvegarder(cle.sk)}>
-          Télécharger ma clé à nouveau
+          Enregistrer ma clé à nouveau
         </button>
       )}
+      {sauvegarde === "erreur" && <MessageErreur code="EnregistrementImpossible" />}
     </Scene>
   );
 }

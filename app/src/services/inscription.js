@@ -8,6 +8,13 @@ export function lireCode(texte) {
   return BigInt(code);
 }
 
+// Le code lu dans un fichier ou un code QR. Le fichier secret est refusé avec un message clair :
+// l'agent ne doit jamais l'avoir.
+export function lireCodeRecu(texte) {
+  if (/"(secret|sk)"\s*:/.test(texte)) throw new Error("FichierSecretAgent");
+  return String(lireCode(texte));
+}
+
 // Empreinte calculée par l'agent, qui ne connaît que le code
 export const feuilleAgent = (cnie, code) => calculerFeuille(encoderCnie(cnie), lireCode(code));
 

@@ -1,16 +1,18 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { telecharger } from "../services/fichiers";
+import { enregistrer } from "../services/fichiers";
 import Bouton from "./Bouton";
 import Copier from "./Copier";
+import MessageErreur from "./MessageErreur";
 
 const mouvementReduit = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Le code d'inscription, à donner à l'agent : il se calcule chiffre par chiffre, puis se copie,
-// se télécharge en texte ou en code QR. Ce n'est pas le secret : il ne permet pas de voter.
+// s'enregistre en texte ou en code QR. Ce n'est pas le secret : il ne permet pas de voter.
 export default function CodeInscription({ code, election }) {
   const texte = useCalcul(code);
   const [qr, setQr] = useState(null);
+  const [erreur, setErreur] = useState(null);
 
   useEffect(() => {
     let actif = true;
@@ -21,6 +23,15 @@ export default function CodeInscription({ code, election }) {
       actif = false;
     };
   }, [code]);
+
+  async function garder(...fichier) {
+    setErreur(null);
+    try {
+      await enregistrer(...fichier);
+    } catch {
+      setErreur("EnregistrementImpossible");
+    }
+  }
 
   const nom = `votons-code-inscription-${election.id}`;
 
@@ -35,17 +46,18 @@ export default function CodeInscription({ code, election }) {
       </div>
       <div className="actions actions--debut">
         <Copier texte={code}>Copier le code</Copier>
-        <Bouton leger onClick={() => telecharger(`${nom}.txt`, `${code}\n`, "text/plain")}>
-          Télécharger le code
+        <Bouton leger onClick={() => garder(`${nom}.txt`, `${code}\n`, "text/plain")}>
+          Enregistrer le code
         </Bouton>
         <Bouton
           leger
           disabled={!qr}
-          onClick={async () => telecharger(`${nom}.png`, await (await fetch(qr)).blob())}
+          onClick={async () => garder(`${nom}.png`, await (await fetch(qr)).blob(), "image/png")}
         >
-          Télécharger le code QR
+          Enregistrer le code QR
         </Bouton>
       </div>
+      {erreur && <MessageErreur code={erreur} />}
     </section>
   );
 }

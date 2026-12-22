@@ -15,6 +15,7 @@
     "dotenv": "18.0.10",
     "ethers": "6.17.0",
     "express": "5.3.0",
+    "jsqr": "1.4.0",
     "poseidon-solidity": "0.0.5",
     "qrcode": "1.5.4",
     "react": "19.3.1",
@@ -43,6 +44,6 @@
     "circuits:contribuer": "node circuits/scripts/contribuer.mjs",
     "circuits:verifier": "node circuits/scripts/verifier.mjs",
     "demo:preparer": "node demo/preparer.mjs",
-    "tests:complets": "cd blockchain && hardhat test ../tests_complets/jalon1.test.js"
+    "tests:complets": "cd blockchain && hardhat test ../tests_complets/election_complete.test.js"
   }
 }

@@ -9,6 +9,34 @@ import SceneComptage from "./SceneComptage";
 const DUREE_ETAPE = 1500; // le calcul est presque immédiat : on laisse le temps de voir chaque étape
 const FIN = ETAPES_COMPTAGE.length;
 
+// Les étapes à droite du dessin : faites, en cours, à venir. Elles restent affichées à la fin.
+function Etapes({ etape, echec }) {
+  return (
+    <ol className="avancement comptage-etapes">
+      {ETAPES_COMPTAGE.map((nom, i) => {
+        const enCours = i === etape;
+        return (
+          <li key={nom} className={i > etape ? "secondaire" : undefined} aria-current={enCours ? "step" : undefined}>
+            {i < etape && (
+              <span className="comptage-fait" aria-hidden="true">
+                ✓
+              </span>
+            )}
+            {enCours && !echec && <span className="suivi-rond" aria-hidden="true" />}
+            {enCours && echec && (
+              <span className="avancement-refus" aria-hidden="true">
+                ✕
+              </span>
+            )}
+            {i > etape && <span aria-hidden="true">{i + 1}</span>}
+            {nom}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 // Refait le comptage dans le navigateur, et le montre
 export default function VerifierComptage({ election }) {
   const [etat, setEtat] = useState(null); // { etape, erreur }
@@ -30,20 +58,19 @@ export default function VerifierComptage({ election }) {
     <section className="carte comptage" aria-labelledby="titre-comptage">
       <h2 id="titre-comptage">Vérifier le comptage</h2>
       {!etat && <p className="secondaire">Recomptez tous les votes vous-même, sans en ouvrir un seul.</p>}
-      {etat && <SceneComptage election={election} etape={etape} echec={Boolean(erreur)} />}
-
-      {enCours && (
-        <div className="comptage-phrase" role="status">
-          <p key={etape}>{ETAPES_COMPTAGE[etape]}</p>
-          <span className="points" aria-hidden="true">
-            {ETAPES_COMPTAGE.map((nom, i) => (
-              <span key={nom} className={i <= etape ? "point--fait" : undefined} />
-            ))}
-          </span>
+      {etat && (
+        <div className="comptage-corps">
+          <SceneComptage election={election} etape={etape} echec={Boolean(erreur)} />
+          <Etapes etape={etape} echec={Boolean(erreur)} />
         </div>
       )}
+      {enCours && (
+        <p className="masque" role="status">
+          {ETAPES_COMPTAGE[etape]}
+        </p>
+      )}
       {exact && (
-        <div className="comptage-phrase" role="status">
+        <div role="status">
           <p className="comptage-exact">
             <svg viewBox="0 0 22 22" width="20" height="20" aria-hidden="true">
               <circle cx="11" cy="11" r="11" fill="var(--succes)" />

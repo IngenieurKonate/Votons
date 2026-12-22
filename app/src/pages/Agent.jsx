@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import Bouton from "../components/Bouton";
 import CadreOfficiel from "../components/CadreOfficiel";
 import Champ from "../components/Champ";
+import ChargerCode from "../components/ChargerCode";
 import InscriptionListe from "../components/InscriptionListe";
 import SuiviTransaction from "../components/SuiviTransaction";
 import { empreinteSecret, encoderCnie } from "../services/calculs";
@@ -62,7 +63,8 @@ function InscriptionSimple({ blocage }) {
 
   let raison;
   const ferme = Boolean(blocage);
-  if (!ferme && !(cnie.trim() && code.trim())) raison = "Remplissez les deux champs";
+  if (!ferme && !cnie.trim()) raison = "Écrivez le numéro de CNIE";
+  else if (!ferme && !code) raison = "Scannez ou chargez le code";
 
   async function envoyer(evenement) {
     evenement.preventDefault();
@@ -85,15 +87,7 @@ function InscriptionSimple({ blocage }) {
           disabled={ferme || enCours}
           onChange={({ target }) => setCnie(target.value)}
         />
-        <Champ
-          nom="Code d'inscription"
-          placeholder="Le code donné par l'électeur"
-          className="repere"
-          inputMode="numeric"
-          value={code}
-          disabled={ferme || enCours}
-          onChange={({ target }) => setCode(target.value)}
-        />
+        <ChargerCode code={code} onCode={setCode} disabled={ferme || enCours} />
         <div className="actions actions--debut">
           <Bouton type="submit" raison={raison} disabled={ferme || enCours}>
             {blocage ?? "Inscrire"}

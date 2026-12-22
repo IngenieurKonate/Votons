@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { empreinteSecret, P } from "../src/services/calculs";
-import { estInscrit, feuilleAgent, feuilleElecteur, cartesInscrites, lireCode, lireListe, noterCartes } from "../src/services/inscription";
+import { contenuFichier, SECRET as SECRET_FICHIER } from "../src/services/fichiers";
+import { estInscrit, feuilleAgent, feuilleElecteur, cartesInscrites, lireCode, lireCodeRecu, lireListe, noterCartes } from "../src/services/inscription";
 import { blocageDates } from "../src/services/vote";
 
 const SECRET = 123456789n;
@@ -24,6 +25,21 @@ describe("lireCode", () => {
 
   test.each(["", "0", "12a", "-5", "1.5", String(P)])("refuse « %s »", (texte) => {
     expect(() => lireCode(texte)).toThrow("CodeInvalide");
+  });
+});
+
+describe("lireCodeRecu", () => {
+  test("lit le contenu du fichier texte ou du code QR de l'électeur", () => {
+    expect(lireCodeRecu(`${CODE}\n`)).toBe(CODE);
+  });
+
+  test("refuse le fichier secret, que l'agent ne doit jamais avoir", () => {
+    const election = { id: 1, adresse: "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed" };
+    expect(() => lireCodeRecu(contenuFichier(SECRET_FICHIER, election, SECRET))).toThrow("FichierSecretAgent");
+  });
+
+  test.each(["", "https://exemple.org", String(P)])("refuse un autre contenu : « %s »", (texte) => {
+    expect(() => lireCodeRecu(texte)).toThrow("CodeInvalide");
   });
 });
 

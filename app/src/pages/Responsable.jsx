@@ -66,8 +66,8 @@ function Validation() {
           {enCours ? "Validation en cours…" : justeValide ? "✓ Validation enregistrée" : (blocage ?? "Valider la liste")}
         </Bouton>
       </section>
-      {/* L'avancement est dans le bouton : seule une erreur s'affiche ici */}
-      {suivi.etat === "erreur" && <SuiviTransaction {...suivi} />}
+      {/* La réussite est déjà dans le bouton et sur la liste */}
+      {suivi.etat !== "confirme" && <SuiviTransaction {...suivi} />}
 
       <section className="carte pile inscrits-carte" aria-labelledby="titre-inscrits">
         {tampon && (

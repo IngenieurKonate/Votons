@@ -326,6 +326,112 @@ a {
   gap: 0.9rem;
 }
 
+/* L'attente d'une transaction : le bulletin entre dans un bloc, puis la chaîne avance (AjoutBloc.jsx) */
+.suivi--attente {
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.suivi--attente > span {
+  flex: 1 1 15rem;
+}
+
+.ajout {
+  flex: none;
+  max-width: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+}
+
+.ajout-lien {
+  stroke: var(--brume);
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+}
+
+.ajout-vide {
+  fill: var(--porcelaine);
+  stroke: var(--brume);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.ajout-plein {
+  fill: var(--nuit);
+}
+
+.ajout-coche {
+  fill: none;
+  stroke: var(--blanc);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ajout-bulletin {
+  fill: var(--blanc);
+  stroke: var(--nuit);
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: ajout-entre 2.6s infinite;
+}
+
+.ajout-ferme {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ajout-ferme 2.6s infinite;
+}
+
+.ajout-chaine {
+  animation: ajout-avance 2.6s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+@keyframes ajout-entre {
+  0% {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  12%,
+  20% {
+    transform: none;
+    opacity: 1;
+  }
+  42% {
+    transform: translateY(41px);
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: translateY(41px);
+    opacity: 0;
+  }
+}
+
+@keyframes ajout-ferme {
+  0%,
+  42% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+  52%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 64 : l'écart entre deux blocs dans AjoutBloc.jsx */
+@keyframes ajout-avance {
+  0%,
+  64% {
+    transform: none;
+  }
+  94%,
+  100% {
+    transform: translateX(-64px);
+  }
+}
+
 .suivi-rond {
   flex: none;
   width: 20px;
@@ -1063,40 +1169,46 @@ input[type="file"]:disabled + .bouton {
   text-align: center;
 }
 
-.comptage-phrase {
+/* Le dessin à gauche, les étapes à droite */
+.comptage-corps {
   display: grid;
-  justify-items: center;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: center;
+  gap: 1rem 2.5rem;
+  width: min(50rem, 100%);
 }
 
-.comptage-phrase p {
-  font-size: 1rem;
-  font-weight: 600;
-  animation: apparait 0.3s;
+.comptage-etapes {
+  text-align: left;
 }
 
-.comptage-phrase .comptage-exact {
+.comptage-etapes li[aria-current] {
+  font-weight: 700;
+}
+
+.comptage-etapes li > span {
+  flex: none;
+}
+
+.comptage-fait {
+  color: var(--succes);
+  font-weight: 800;
+}
+
+.comptage-exact {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   color: var(--succes);
+  font-weight: 600;
+  animation: apparait 0.3s;
 }
 
-.points {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.points span {
-  width: 1.75rem;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--ligne);
-  transition: background-color 0.3s;
-}
-
-.points .point--fait {
-  background: var(--nuit);
+@media (max-width: 700px) {
+  .comptage-corps {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
 }
 
 .scene {
@@ -1606,6 +1718,14 @@ input[type="file"]:disabled + .bouton {
 
   .suivi-rond {
     animation-duration: 3s;
+  }
+
+  .ajout * {
+    animation: none;
+  }
+
+  .carte-electeur-face--dos img {
+    animation: none;
   }
 }
 
@@ -2119,7 +2239,7 @@ input[type="file"]:disabled + .bouton {
 }
 
 /* ---------- Résultat annoncé ---------- */
-/* Chaque ligne arrive à son tour (--retard), sa barre pousse, puis le gagnant est annoncé (--annonce) */
+/* Chaque ligne arrive à son tour (--retard), sa barre pousse, puis celle du gagnant passe en violet (--annonce) */
 .resultat-ligne {
   animation: resultat-ligne 0.4s var(--retard) backwards;
 }
@@ -2146,14 +2266,49 @@ input[type="file"]:disabled + .bouton {
   animation: apparait 0.3s calc(var(--retard) + 0.8s) backwards;
 }
 
-.resultat-phrase {
-  animation: resultat-annonce 0.6s var(--annonce) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+.resultat .voix tbody th {
+  padding-left: 0.6rem;
 }
 
-@keyframes resultat-annonce {
+.resultat .voix tbody td:last-child {
+  padding-right: 0.6rem;
+}
+
+.resultat-ligne--tete > * {
+  background: rgb(138 43 226 / 0.08);
+  animation: resultat-surligne 0.6s var(--annonce) backwards;
+}
+
+.resultat-ligne--tete > .resultat-pourcentage {
+  animation:
+    apparait 0.3s calc(var(--retard) + 0.8s) backwards,
+    resultat-surligne 0.6s var(--annonce) backwards;
+}
+
+.resultat-ligne--tete > :first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.resultat-ligne--tete > :last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+@keyframes resultat-surligne {
   from {
-    opacity: 0;
-    transform: scale(0.85);
+    background: transparent;
+  }
+}
+
+.resultat-ligne--tete .portrait {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px rgb(138 43 226 / 0.25);
+  animation: resultat-portrait 0.6s var(--annonce) backwards;
+}
+
+@keyframes resultat-portrait {
+  from {
+    border-color: var(--ligne);
+    box-shadow: none;
   }
 }
 
@@ -2161,7 +2316,9 @@ input[type="file"]:disabled + .bouton {
   .resultat-ligne,
   .resultat-ligne .voix-barre > span > span,
   .resultat-pourcentage,
-  .resultat-phrase {
+  .resultat-ligne--tete > *,
+  .resultat-ligne--tete > .resultat-pourcentage,
+  .resultat-ligne--tete .portrait {
     animation: none;
   }
 }
@@ -2596,8 +2753,44 @@ input[type="file"]:disabled + .bouton {
   transform: rotateY(180deg);
 }
 
-.carte-electeur--retournee .carte-electeur-face--dos img {
-  animation: sceau 0.45s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+.carte-electeur-face--dos > * {
+  grid-area: 1 / 1;
+}
+
+/* La place du sceau, tant que le fichier n'est pas enregistré */
+.carte-electeur-place {
+  width: 58px;
+  height: 58px;
+  border: 2px dashed var(--brume);
+  border-radius: 50%;
+}
+
+.carte-electeur-place:not(:last-child) {
+  visibility: hidden;
+}
+
+.carte-electeur-face--dos img {
+  animation: sceau 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+/* La carte scellée reste à l'écran, à côté du message */
+.secret-pret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.secret-pret .carte-electeur-face--dos img {
+  animation: none;
+}
+
+.secret-pret .carte-electeur {
+  margin-bottom: 0;
+}
+
+.secret-pret .secret-garde {
+  flex: 1 1 15rem;
 }
 
 .carte-electeur-puce {
@@ -2707,6 +2900,100 @@ input[type="file"]:disabled + .bouton {
   border: 1px solid var(--ligne);
   border-radius: 8px;
   animation: apparait 0.4s 1.4s backwards;
+}
+
+/* Le code d'inscription lu dans un fichier ou par la caméra */
+.code-choix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+
+.code-choix > * {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  padding: 1rem;
+  border: 2px dashed var(--brume);
+  border-radius: 10px;
+  background: var(--porcelaine);
+  color: var(--nuit);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.code-choix > :hover,
+.code-choix > [aria-expanded="true"] {
+  border-color: var(--nuit);
+  background: var(--blanc);
+}
+
+.code-choix > :focus-within {
+  outline: 3px solid var(--nuit);
+  outline-offset: 3px;
+}
+
+.code-choix > :disabled,
+.code-choix > .code-choix--inactif {
+  border-color: var(--ligne);
+  background: var(--porcelaine);
+  color: var(--ardoise);
+  cursor: not-allowed;
+}
+
+.code-choix svg {
+  margin-bottom: 0.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.code-choix span {
+  color: var(--ardoise);
+  font-size: 0.875rem;
+}
+
+/* Le code est là : il prend la place des deux choix */
+.code-lu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--succes);
+  border-radius: 10px;
+}
+
+.camera {
+  display: grid;
+  gap: 0.5rem;
+  width: min(22rem, 100%);
+}
+
+.camera-image {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--rayon);
+  background: var(--nuit);
+  overflow: hidden;
+}
+
+.camera video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-cadre {
+  position: absolute;
+  inset: 14% 24%;
+  border: 3px solid var(--blanc);
+  border-radius: var(--rayon);
 }
 
 /* Le petit bouton qui ouvre « Vérifier mon inscription » */

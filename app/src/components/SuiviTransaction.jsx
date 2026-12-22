@@ -1,4 +1,5 @@
 import { RESEAU_VOULU, SEPOLIA } from "../services/reseaux";
+import AjoutBloc from "./AjoutBloc";
 import MessageErreur from "./MessageErreur";
 
 // `etat` vaut "enCours", "confirme" ou "erreur". Sans état, rien ne s'affiche.
@@ -9,15 +10,15 @@ export default function SuiviTransaction({ etat, transaction, reseau = RESEAU_VO
 
   return (
     <div
-      className={`message suivi ${etat === "confirme" ? "message--succes" : ""}`}
+      className={`message suivi ${etat === "confirme" ? "message--succes" : "suivi--attente"}`}
       role="status"
     >
       {etat === "enCours" ? (
         <>
-          <span className="suivi-rond" aria-hidden="true" />
+          <AjoutBloc />
           <span>
-            <strong>En cours</strong>
-            Cela peut prendre quelques secondes.
+            <strong>Ajout à la blockchain…</strong>
+            Si MetaMask s'ouvre, confirmez l'action. Elle prend ensuite quelques secondes.
           </span>
         </>
       ) : (

@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom";
 import Copier from "./Copier";
+// Le logo est gardé dans la page : il s'affiche même si le site ne répond plus à ce moment-là
+import symbole from "/votons_symbole.svg?inline";
 
 // Le reçu prouve que le vote est enregistré. Il ne dit jamais pour qui.
 export default function Recu({ election, transaction }) {
   return (
     <section className="carte recu pile" role="status">
       <div className="recu-titre">
-        <img src="/votons_symbole.svg" alt="" width="56" height="56" />
+        <img src={symbole} alt="" width="56" height="56" />
         <h3>Votre vote est compté</h3>
       </div>
       <dl className="pile">

@@ -7,8 +7,6 @@ import { ETAPE, NOMS_ETAPES } from "../services/etapes";
 import { preparerResultat } from "../services/resultat";
 import { compter } from "../services/textes";
 
-const LISTE = new Intl.ListFormat("fr-FR");
-
 export default function Resultat() {
   const election = useOutletContext();
 
@@ -38,11 +36,8 @@ export default function Resultat() {
 function Publie({ election }) {
   const { total, lignes, enTete } = preparerResultat(election);
 
-  let phrase = `${enTete[0]} arrive en tête`;
-  if (enTete.length === 0) phrase = "Aucun candidat n'a reçu de voix";
-  if (enTete.length > 1) phrase = `Égalité entre ${LISTE.format(enTete)} : pas de gagnant`;
-
-  // Les lignes arrivent de la plus petite à la plus grande, puis le gagnant est annoncé
+  // Les lignes arrivent de la plus petite à la plus grande, puis celle du gagnant passe en violet
+  // (toutes les lignes en tête, s'il y a égalité)
   const PAS = 0.35;
   const retardDe = (i) => (lignes.length - 1 - i) * PAS;
   const annonce = (lignes.length - 1) * PAS + 1.1;
@@ -50,7 +45,6 @@ function Publie({ election }) {
   return (
     <div className="carte pile resultat" style={{ "--annonce": `${annonce}s` }}>
       <h2>Résultat publié</h2>
-      <p className="grand-nombre resultat-phrase">{phrase}</p>
       <table className="voix">
         <thead className="masque">
           <tr>
@@ -62,7 +56,11 @@ function Publie({ election }) {
         </thead>
         <tbody>
           {lignes.map(({ nom, voix, part, pourcentage }, i) => (
-            <tr key={nom} className="resultat-ligne" style={{ "--retard": `${retardDe(i)}s` }}>
+            <tr
+              key={nom}
+              className={`resultat-ligne ${enTete.includes(nom) ? "resultat-ligne--tete" : ""}`}
+              style={{ "--retard": `${retardDe(i)}s` }}
+            >
               <th scope="row">
                 <span className="candidat">
                   <Portrait nom={nom} />

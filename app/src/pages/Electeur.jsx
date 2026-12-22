@@ -17,6 +17,7 @@ import { contenuFichier, enregistrer, lireFichier, nomFichier, SECRET } from "..
 import { estInscrit } from "../services/inscription";
 
 const mouvementReduit = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const attendre = (duree) => new Promise((fin) => setTimeout(fin, mouvementReduit() ? 0 : duree));
 
 export default function Electeur() {
   const election = useOutletContext();
@@ -52,6 +53,7 @@ function CreationSecret() {
   const election = useOutletContext();
   const [secret, setSecret] = useState(null);
   const [enCours, setEnCours] = useState(false);
+  const [scellee, setScellee] = useState(false);
   const [erreur, setErreur] = useState(null);
 
   // Le secret n'est gardé qu'une fois enregistré : sans son fichier, l'électeur ne pourrait pas voter
@@ -59,13 +61,18 @@ function CreationSecret() {
     setErreur(null);
     setEnCours(true);
     const nouveau = creerSecret();
-    // La carte met 1,6 s à se retourner et à recevoir son sceau : on la laisse finir, même si
-    // le fichier part tout de suite (navigateur sans fenêtre « Enregistrer sous »)
-    const animation = new Promise((fin) => setTimeout(fin, mouvementReduit() ? 0 : 1600));
+    // La carte met 0,8 s à se retourner : on la laisse finir, même si le fichier part tout de suite
+    // (navigateur sans fenêtre « Enregistrer sous »)
+    const retournement = attendre(800);
     try {
       const garde = await enregistrer(nomFichier(SECRET, election), contenuFichier(SECRET, election, nouveau));
-      await animation;
-      if (garde) setSecret(nouveau);
+      await retournement;
+      if (garde) {
+        // Le sceau se pose après l'enregistrement : avant, la fenêtre le cacherait
+        setScellee(true);
+        await attendre(1300);
+        setSecret(nouveau);
+      }
     } catch {
       setErreur("EnregistrementImpossible");
     }
@@ -75,9 +82,9 @@ function CreationSecret() {
   if (secret === null)
     return (
       <div className="carte secret-creer">
-        <CarteElecteur retournee={enCours} />
+        <CarteElecteur retournee={enCours} scellee={scellee} />
         <Bouton disabled={enCours} onClick={creer}>
-          {enCours ? "Enregistrez votre carte…" : "Créer mon secret"}
+          {scellee ? "✓ Carte enregistrée" : enCours ? "Enregistrez votre carte…" : "Créer mon secret"}
         </Bouton>
         <p className="secondaire">Gardez ce fichier. Sans lui, vous ne pouvez pas voter.</p>
         {erreur && <MessageErreur code={erreur} />}
@@ -86,10 +93,13 @@ function CreationSecret() {
 
   return (
     <div className="carte pile">
-      <p className="secret-garde" role="status">
-        <span aria-hidden="true">✓</span>
-        Votre carte d'électeur secrète est créée et enregistrée sur votre appareil.
-      </p>
+      <div className="secret-pret">
+        <CarteElecteur retournee scellee />
+        <p className="secret-garde" role="status">
+          <span aria-hidden="true">✓</span>
+          Votre carte d'électeur secrète est créée et enregistrée sur votre appareil.
+        </p>
+      </div>
       <CodeInscription code={String(empreinteSecret(secret))} election={election} />
     </div>
   );

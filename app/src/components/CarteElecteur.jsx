@@ -1,6 +1,9 @@
+// Le logo est gardé dans la page : il s'affiche même si le site ne répond plus à ce moment-là
+import symbole from "/votons_symbole.svg?inline";
+
 // La carte d'électeur : le symbole du secret de l'électeur (la clé reste celle des scrutateurs).
-// Elle flotte avec un reflet ; `retournee`, elle montre son dos, scellé du sceau Votons.
-export default function CarteElecteur({ retournee }) {
+// Elle flotte avec un reflet ; `retournee`, elle montre son dos, et `scellee`, le sceau Votons s'y pose.
+export default function CarteElecteur({ retournee, scellee }) {
   return (
     <div className={`carte-electeur ${retournee ? "carte-electeur--retournee" : ""}`} aria-hidden="true">
       <div className="carte-electeur-tourne">
@@ -18,7 +21,8 @@ export default function CarteElecteur({ retournee }) {
           <span className="carte-electeur-reflet" />
         </div>
         <div className="carte-electeur-face carte-electeur-face--dos">
-          <img src="/votons_symbole.svg" alt="" width="44" height="44" />
+          <span className="carte-electeur-place" />
+          {scellee && <img src={symbole} alt="" width="52" height="52" />}
         </div>
       </div>
     </div>

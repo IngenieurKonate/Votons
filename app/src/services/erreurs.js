@@ -23,6 +23,10 @@ const MESSAGES = {
   LigneIncomplete: "Il manque le numéro de CNIE ou le code",
   CnieEnDouble: "Cette CNIE est déjà utilisée pour un autre électeur",
   NonInscrit: "Ce fichier et ce numéro ne correspondent à aucun inscrit",
+  FichierSecretAgent: "C'est le fichier secret de l'électeur : il ne doit le donner à personne. Demandez son code d'inscription",
+  ImageSansQr: "Aucun code QR lisible dans cette image",
+  CameraRefusee: "La caméra est bloquée. Autorisez-la dans le navigateur, ou chargez le fichier",
+  CameraIndisponible: "La caméra ne répond pas. Chargez plutôt le fichier",
   FichierInvalide: "Ce fichier n'est pas le bon fichier Votons",
   FichierAutreElection: "Ce fichier vient d'une autre élection",
   MauvaiseCle: "Cette clé n'est pas celle que vous avez publiée",
@@ -44,6 +48,7 @@ const MESSAGES = {
   MetaMaskReseau:
     "MetaMask n'arrive pas à joindre la blockchain. Vérifiez l'adresse du réseau dans MetaMask (en local : http://127.0.0.1:8545)",
   PreuveImpossible: "La preuve n'a pas pu être créée. Vérifiez vos informations",
+  CalculIndisponible: "Le site ne répond plus, la preuve n'a pas pu être créée. Vérifiez votre connexion, puis réessayez",
 };
 
 export function messageErreur(code) {

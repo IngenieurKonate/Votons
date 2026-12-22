@@ -12,13 +12,25 @@ let fil = null;
 let dernierNumero = 0;
 const enAttente = new Map();
 
+// Un fichier de calcul qui ne se télécharge pas n'est pas une erreur de l'électeur
+const codeErreur = (texte) =>
+  /failed to fetch|networkerror|load failed/i.test(texte) ? "CalculIndisponible" : "PreuveImpossible";
+
 function demander(circuit, entree) {
   fil ??= new Worker(new URL("./preuve.worker.js", import.meta.url), { type: "module" });
   fil.onmessage = ({ data }) => {
     const { resoudre, rejeter } = enAttente.get(data.numero);
     enAttente.delete(data.numero);
-    if (data.erreur) rejeter(new Error("PreuveImpossible", { cause: data.erreur }));
+    if (data.erreur) rejeter(new Error(codeErreur(data.erreur), { cause: data.erreur }));
     else resoudre({ preuve: preuvePourContrat(data.callData), signaux: data.publicSignals });
+  };
+  // Le fil n'a pas pu se charger (site arrêté, connexion coupée) : sans cela, l'attente serait sans fin.
+  // On l'oublie, pour en créer un nouveau au prochain essai.
+  fil.onerror = () => {
+    fil.terminate();
+    fil = null;
+    for (const { rejeter } of enAttente.values()) rejeter(new Error("CalculIndisponible"));
+    enAttente.clear();
   };
   const numero = ++dernierNumero;
   return new Promise((resoudre, rejeter) => {

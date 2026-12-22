@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ETAPES_VOTE } from "../services/vote";
 import Portrait from "./Portrait";
+// Le logo est gardé dans la page : il s'affiche même si le site ne répond plus à ce moment-là
+import symbole from "/votons_symbole.svg?inline";
 
 // Le vote en cours, dessiné en 3D CSS : le bulletin se plie et reçoit le sceau (chiffrement), tourne
 // au-dessus de la fente (preuve), tombe dans l'urne (envoi), puis l'urne montre une coche et rend un
@@ -46,13 +48,13 @@ export default function Depot({ candidat, avancement, refus, onTicketPret }) {
     accepte && !refus && "depot--accepte",
     refus && "depot--refus",
   ];
-  const sceau = <img className="depot-sceau" src="/votons_symbole.svg" alt="" width="44" height="44" />;
+  const sceau = <img className="depot-sceau" src={symbole} alt="" width="44" height="44" />;
 
   return (
     <div ref={carte} className={`carte depot-carte ${envole ? "depot-carte--envol" : ""}`} role="status">
       {/* Le ticket qui grandit et devient le reçu */}
       <div ref={envol} className="depot-envol" aria-hidden="true">
-        <img src="/votons_symbole.svg" alt="" width="56" height="56" />
+        <img src={symbole} alt="" width="56" height="56" />
         <span />
       </div>
       <div className={classes.filter(Boolean).join(" ")} aria-hidden="true">
@@ -96,7 +98,7 @@ export default function Depot({ candidat, avancement, refus, onTicketPret }) {
               <span className="depot-sortie" />
               <div className="depot-ticket-masque">
                 <div ref={ticket} className="depot-ticket">
-                  <img src="/votons_symbole.svg" alt="" width="18" height="18" />
+                  <img src={symbole} alt="" width="18" height="18" />
                   <span />
                   <span />
                 </div>
