@@ -31,7 +31,7 @@ Vote électronique décentralisé, anonyme et vérifiable sur Ethereum.
 
 ![Dernier commit](https://img.shields.io/github/last-commit/IngenieurKonate/Votons?style=flat-square&label=dernier%20commit&color=5E5873&labelColor=16112A)
 ![Taille](https://img.shields.io/github/repo-size/IngenieurKonate/Votons?style=flat-square&label=taille&color=5E5873&labelColor=16112A)
-![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-5E5873?style=flat-square&labelColor=16112A)
+![Statut](https://img.shields.io/badge/statut-version%20finale-5E5873?style=flat-square&labelColor=16112A)
 
 </div>
 
@@ -267,15 +267,94 @@ Pour la démonstration, Votons organise une **élection fictive du maire de la c
 | Bulletin | 4 candidats fictifs (Yassine A., Salma T., Omar B., Nadia K.) et le vote blanc |
 | Électeurs | Une vingtaine d'électeurs fictifs, avec des numéros de CNIE inventés |
 | Rôles | Administrateur, agent, 3 responsables et 3 scrutateurs, tenus par l'équipe |
-| Réseau | Blockchain locale pour les essais, Sepolia pour la version finale |
+| Réseau | Sepolia. Contrat [`ElectionFactory`](https://sepolia.etherscan.io/address/0xDD231062174d4fb4380917775DfCe423ad012f2A). Une blockchain locale sert aux essais |
 
 > Tous les noms et numéros sont inventés : ni vrais partis, ni vrais candidats, ni vraies cartes d'identité.
 
 ---
 
+## Structure du dépôt
+
+```text
+Votons/
+├── circuits/                  Règles des preuves (Circom)
+│   ├── src/                   Circuits de vote et de déchiffrement
+│   ├── scripts/               Compilation, création des clés, vérification de la cérémonie
+│   ├── test/                  Tests des circuits
+│   ├── bin/                   Programme Circom, sur votre ordinateur seulement
+│   └── build/                 Fichiers de travail et ptau, sur votre ordinateur seulement
+│
+├── blockchain/                Contrats intelligents (Solidity)
+│   ├── contracts/             Élections, votes et vérification des preuves
+│   │   ├── interfaces/        Erreurs et fonctions attendues des vérificateurs
+│   │   ├── lib/               Arbre de Merkle et courbe Baby Jubjub
+│   │   └── test/              Faux contrats, pour les tests seulement
+│   ├── scripts/deployer.js    Mise en ligne des contrats, en local ou sur Sepolia
+│   ├── test/                  Tests des contrats
+│   ├── hardhat.config.js      Réglages de Solidity et des réseaux
+│   └── .env.example           Modèle : clé de déploiement et adresse de Sepolia
+│
+├── app/                       Site web (React)
+│   ├── public/                Logo et icônes du site
+│   ├── src/
+│   │   ├── pages/             Une page par rôle : admin, agent, électeur...
+│   │   ├── components/        Éléments réutilisés : boutons, urne, coffre, reçu...
+│   │   ├── services/          Lien avec les preuves, MetaMask, les contrats et le relayeur
+│   │   ├── photos/            Photos des candidats, retrouvées par leur nom
+│   │   ├── styles/            Couleurs, polices et mise en page
+│   │   ├── App.jsx            Les adresses des pages
+│   │   └── main.jsx           Démarrage du site
+│   ├── test/                  Tests du site
+│   ├── circomlibjs.js         Version de circomlibjs pour le navigateur
+│   ├── index.html             Page de départ et écran de chargement
+│   ├── vite.config.js         Réglages de Vite et des tests
+│   └── .env.example           Modèle : réseau et adresse du relayeur
+│
+├── relayer/                   Serveur qui transmet les votes et paie les frais
+│   ├── serveur.js             Démarrage et réglages
+│   ├── app.js                 L'adresse POST /votes et ses réponses
+│   ├── demande.js             Vérifie la forme de la demande
+│   ├── envoi.js               Simule le vote, puis l'envoie au contrat
+│   ├── abi.js                 Fonctions des contrats utilisées
+│   ├── test/                  Tests du relayeur, sur une blockchain locale
+│   └── .env.example           Modèle : clé du wallet, réseau, sites autorisés
+│
+├── shared/                    Ce que les parties partagent
+│   ├── crypto/                Calculs communs : empreintes, chiffrement, arbre
+│   ├── zk/                    Clés et programmes qui créent les preuves, récit de la cérémonie
+│   └── contracts/             Adresses et fonctions des contrats
+│
+├── tests_complets/            Tests du système entier, de l'inscription au résultat
+│
+├── demo/                      Élection de démonstration de Tétouan
+│   ├── donnees.mjs            Candidats et 20 électeurs fictifs
+│   ├── preparer.mjs           Prépare l'élection : 20 inscrits et 19 votes
+│   ├── scenario.md            Déroulé de la présentation
+│   └── .env.example           Modèle : réseau, relayeur et site
+│
+├── Docs/
+│   ├── Project_proposal.md         Sujet du professeur
+│   ├── Document_de_cadrage.pdf     Le projet expliqué, les tâches et le planning (source : .tex)
+│   ├── PRD.md                      Ce que fait l'application, page par page
+│   ├── contrat_interface.md        Ce que les parties s'échangent
+│   ├── assets/                     Logo et visuels du README
+│   ├── marque/                     Charte de marque (PDF) et logos
+│   └── rapport/                    Rapport final
+│
+├── package.json               Dépendances, aux versions figées, et commandes
+├── package-lock.json          Versions exactes de toutes les dépendances
+├── render.yaml                Mise en ligne du relayeur sur Render
+├── vercel.json                Mise en ligne du site sur Vercel
+├── .gitignore                 Fichiers qui ne vont jamais sur GitHub
+├── CONTRIBUTING.md            Règles de travail et commandes Git
+└── README.md                  Ce fichier
+```
+
+---
+
 ## Prise en main
 
-**À installer avant :** [Git](https://git-scm.com), [Node.js 24](https://nodejs.org) et [MetaMask](https://metamask.io). Pour travailler sur les circuits, il faut aussi [Circom 2.2.3](https://github.com/iden3/circom/releases/tag/v2.2.3).
+**À installer avant :** [Git](https://git-scm.com), [Node.js 24](https://nodejs.org) et, pour les officiels, [MetaMask](https://metamask.io).
 
 ```bash
 git clone https://github.com/IngenieurKonate/Votons.git
@@ -283,56 +362,50 @@ cd Votons
 npm ci
 ```
 
-`npm ci` installe toutes les dépendances du projet en une seule fois, aux versions exactes de `package-lock.json`.
+### Sur Sepolia
 
-Avant de coder, lire les [règles de travail](CONTRIBUTING.md) : chacun travaille sur sa branche (`circuit`, `blockchain`, `application`) et valide sur `main` quand son code marche.
+Le site lit déjà les contrats en ligne :
 
-<details>
-<summary><b>Structure du dépôt</b></summary>
-
-<br/>
-
-```text
-Votons/
-├── circuits/              Règles de la preuve (Circom)
-│   ├── src/               Circuits de vote et de déchiffrement
-│   ├── scripts/           Compilation, préparation des clés, outil du scrutateur
-│   └── test/              Tests des circuits
-│
-├── blockchain/            Contrats intelligents (Solidity)
-│   ├── contracts/         Élections, votes et vérification des preuves
-│   ├── scripts/           Mise en ligne des contrats, en local ou sur Sepolia
-│   └── test/              Tests des contrats
-│
-├── app/                   Site web (React)
-│   └── src/
-│       ├── pages/         Une page par rôle : admin, agent, électeur...
-│       ├── components/    Éléments réutilisés : boutons, formulaires...
-│       └── services/      Lien avec la preuve, MetaMask et les contrats
-│
-├── relayer/               Serveur qui transmet les votes et paie les frais
-│
-├── shared/                Ce que les parties partagent
-│   ├── crypto/            Calculs communs : empreintes, chiffrement, arbre
-│   ├── zk/                Fichiers pour créer les preuves
-│   └── contracts/         Adresses et fonctions des contrats
-│
-├── tests_complets/        Tests du système entier, de l'inscription au résultat
-│
-├── Docs/
-│   ├── Project_proposal.md       Sujet du professeur
-│   ├── Document_de_cadrage.pdf   Le projet expliqué, les tâches et le planning
-│   ├── PRD.md                    Ce que fait l'application, page par page
-│   ├── contrat_interface.md      Ce que les parties s'échangent
-│   ├── assets/                   Logo et visuels du README
-│   └── rapport/                  Rapport final
-│
-├── package.json           Dépendances, aux versions figées
-├── CONTRIBUTING.md        Règles de travail et commandes Git
-└── README.md              Ce fichier
+```bash
+npm run site
 ```
 
-</details>
+Il s'ouvre sur http://localhost:5173. Pour voter, il faut aussi le relayeur. Copier `relayer/.env.example` vers `relayer/.env`, y mettre la clé d'un wallet de test, `RPC_URL=https://ethereum-sepolia-rpc.publicnode.com` et `RESEAU=11155111`, puis :
+
+```bash
+npm run relayeur
+```
+
+### En local, sans Internet ni ETH
+
+Copier `app/.env.example` vers `app/.env`. Copier `relayer/.env.example` vers `relayer/.env` et y mettre la clé d'un compte de test affichée par la première commande. Ensuite, un terminal par ligne, dans cet ordre :
+
+```bash
+npm run chaine
+npm run chaine:deployer
+npm run relayeur
+npm run site
+```
+
+Pour remplir une élection d'exemple avec 20 inscrits et 19 votes : `npm run demo:preparer`.
+
+### Les tests
+
+| Commande | Ce qu'elle teste |
+|:---|:---|
+| `npm run site:test` | Le site |
+| `npm run relayeur:test` | Le relayeur |
+| `cd blockchain && npx hardhat test` | Les contrats |
+| `npm run tests:complets` | Deux élections entières, avec de vraies preuves (4 minutes) |
+| `npm run circuits:test` | Les circuits. Il faut [Circom 2.2.3](https://github.com/iden3/circom/releases/tag/v2.2.3) |
+
+### Vérifier les clés de preuve
+
+`npm run circuits:verifier` contrôle les clés de la [cérémonie](shared/zk/ceremonie.md). Il faut Circom et [ce fichier ptau](https://pse-trusted-setup-ppot.s3.eu-central-1.amazonaws.com/pot28_0080/ppot_0080_17.ptau), à ranger dans `circuits/build/`.
+
+> Ne pas lancer `circuits:preparer` ni `circuits:contribuer` : ces commandes changent les clés, et les contrats déjà en ligne refuseraient tous les votes.
+
+Avant de coder, lire les [règles de travail](CONTRIBUTING.md).
 
 <details>
 <summary><b>Documents du projet</b></summary>

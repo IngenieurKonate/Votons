@@ -1,0 +1,12 @@
+{
+  "31337": {
+    "reseau": "local",
+    "ElectionFactory": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+    "bloc": 4
+  },
+  "11155111": {
+    "reseau": "sepolia",
+    "ElectionFactory": "0xDD231062174d4fb4380917775DfCe423ad012f2A",
+    "bloc": 12385531
+  }
+}

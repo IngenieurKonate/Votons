@@ -213,6 +213,7 @@ L'admin, l'agent, les responsables et les scrutateurs doivent avoir des adresses
 | `publierCle(uint256[2] pk, Preuve preuve)` | Scrutateur | `Creation` | Enregistre sa clé si la preuve est valide. Refuse une clé déjà publiée et la clé `(0, 1)` |
 | `ouvrirInscriptions()` | Admin | `Creation` | Calcule `PK` et ouvre les inscriptions |
 | `inscrire(uint256 feuille)` | Agent | `Inscriptions` | Ajoute la feuille et met à jour la racine. Refuse 0, les doublons et les valeurs à partir de `p` |
+| `inscrirePlusieurs(uint256[] nouvelles)` | Agent | `Inscriptions` | Inscrit une liste en une transaction, avec les mêmes règles. Un seul refus annule toute la liste. 20 électeurs au plus à la fois, pour rester sous la limite de gaz |
 | `fermerInscriptions()` | Admin | `Inscriptions` | Fige la liste |
 | `validerListe()` | Responsable | `Validation` | Une validation par responsable |
 | `voter(Preuve preuve, uint256 nullifier, uint256[4][10] bulletin)` | N'importe qui (le relayeur) | `Vote` | Vérifie puis ajoute le vote aux totaux |

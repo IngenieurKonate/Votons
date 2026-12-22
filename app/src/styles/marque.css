@@ -1,0 +1,20 @@
+/* Couleurs et polices de la charte : Docs/marque/Votons_Charte_de_marque.pdf */
+:root {
+  --violet: #8a2be2; /* seulement le logo, le reçu et le résultat */
+  --nuit: #16112a; /* texte, boutons, fonds sombres */
+  --porcelaine: #f5f4f8; /* fond du site */
+  --ardoise: #5e5873; /* texte secondaire */
+  --brume: #a7a1ba; /* texte secondaire sur fond nuit */
+  --blanc: #ffffff;
+
+  /* Trois couleurs ajoutées à la charte */
+  --ligne: #e2deea; /* traits et bordures */
+  --erreur: #a8201a; /* erreurs, car le violet y est interdit */
+  --succes: #1f6b3a; /* actions réussies */
+
+  --texte: "Mona Sans Variable", system-ui, sans-serif;
+  --repere: "Monaspace Neon", ui-monospace, monospace;
+
+  --rayon: 12px;
+  --largeur: 1120px;
+}
