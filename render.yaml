@@ -27,4 +27,4 @@ services:
         value: "11155111"
       # Adresses du site autorisées, séparées par des virgules
       - key: SITES
-        value: http://localhost:5173
+        value: https://votons.vercel.app,http://localhost:5173
