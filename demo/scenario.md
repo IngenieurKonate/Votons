@@ -52,7 +52,8 @@ Les fichiers secrets sont dans `demo/fichiers/`, sur l'ordinateur qui a lancé l
 ## Juste avant de passer
 
 - [ ] Ouvrir l'adresse du relayeur pour le réveiller : la page affiche `{"etat":"pret"}`
-- [ ] Le wallet du relayeur et les comptes des officiels ont de l'ETH (un vote coûte environ 0,8 million de gaz au relayeur)
+- [ ] Le wallet du relayeur et les comptes des officiels ont de l'ETH (un vote coûte au relayeur environ 1 million de gaz, et 2,6 millions pour le tout premier)
+- [ ] Dans MetaMask, si les frais proposés sont trop hauts : frais avancés, base maximale 0,1 gwei et priorité 0,05 gwei
 - [ ] Le fichier d'Awa est prêt sur l'ordinateur qui vote
 - [ ] Chaque scrutateur a son fichier de clé
 - [ ] La page de vote a déjà servi une fois sur cet ordinateur : la clé de 40 Mo est déjà téléchargée

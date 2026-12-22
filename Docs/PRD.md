@@ -200,6 +200,7 @@ Awa n'a besoin ni de wallet ni d'ETH.
 | Électeurs | `/elections/1/verifier-un-recu` | Vérifier un reçu |
 | Officiels | `/officiels` | Les élections du compte connecté, et ce qu'il doit y faire |
 | Officiels | `/officiels/creer-une-election` | Créer une élection |
+| Officiels | `/officiels/elections/1` | Une élection : choisir son rôle |
 | Officiels | `/officiels/elections/1/administrateur` | Aussi `/agent`, `/responsable` et `/scrutateur` |
 
 **Règles communes à toutes les pages :**
@@ -222,7 +223,7 @@ Awa n'a besoin ni de wallet ni d'ETH.
 
 **But :** créer l'élection et la faire avancer.
 
-**Formulaire de création :** nom, 2 à 9 candidats, début et fin du vote, adresses de l'agent, des 3 responsables et des scrutateurs. Le vote blanc est ajouté tout seul.
+**Formulaire de création :** nom, 2 à 9 candidats, début et fin du vote, adresses de l'agent, des 3 responsables et des scrutateurs. Le vote blanc est ajouté tout seul. Le bouton « Remplir depuis un fichier » remplit d'un coup les adresses des officiels.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -246,7 +247,7 @@ Awa n'a besoin ni de wallet ni d'ETH.
 
 **But :** inscrire les électeurs.
 
-- Deux champs : numéro de CNIE et code d'inscription de l'électeur.
+- Numéro de CNIE à écrire, et code d'inscription à scanner avec la caméra (code QR) ou à charger depuis un fichier. Le fichier secret de l'électeur est refusé.
 - Bouton « Inscrire ».
 - « Une liste » : coller plusieurs électeurs ou charger un fichier texte, puis les inscrire avec une seule confirmation (20 au plus par envoi). Les lignes fausses sont signalées avec leur numéro.
 - Nombre d'inscrits, et confirmation après chaque inscription.
@@ -293,8 +294,8 @@ La page montre un **coffre à 3 serrures**, une par scrutateur. L'état des serr
 
 **Pendant les inscriptions :**
 
-- « Créer mon secret » : télécharge le fichier et affiche le code d'inscription, avec un bouton « Copier ».
-- « Vérifier mon inscription » : fichier secret et CNIE, puis réponse « Vous êtes inscrit » ou « Vous n'êtes pas encore inscrit ».
+- « Créer mon secret » : télécharge le fichier et affiche le code d'inscription, à copier ou à enregistrer en texte ou en code QR.
+- « Vérifier mon inscription » : fichier secret et CNIE, puis réponse « Vous êtes inscrit » ou « Pas encore inscrit ».
 - Un message prévient que perdre le fichier empêche de voter.
 
 **Pendant le vote :**
