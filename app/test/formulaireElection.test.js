@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { exempleTetouan } from "../src/services/exempleTetouan";
 import {
   enSecondes,
+  lireOfficiels,
   SAISIE_VIDE,
   verifierSaisie,
   versParametres,
@@ -108,5 +109,46 @@ describe("versParametres", () => {
     expect(Object.keys(versParametres(saisie())).sort()).toEqual(
       ["nom", "candidats", "agent", "responsables", "scrutateurs", "debutVote", "finVote"].sort(),
     );
+  });
+});
+
+describe("fichier des officiels", () => {
+  const a = (n) => "0x" + String(n).repeat(40);
+  const FICHIER = `# Démo
+Admin ; ${a(9)}
+
+Agent ; ${a(1)}
+Responsable 1 ; ${a(2)}
+Responsable 2 ; Karamo ; ${a(3)}
+responsable: ${a(4)}
+Scrutateur,${a(5)}
+Scrutateur\t${a(6)}
+Scrutateur ; ${a(7)};
+`;
+  const attendu = { agent: a(1), responsables: [a(2), a(3), a(4)], scrutateurs: [a(5), a(6), a(7)] };
+
+  test("lit chaque rôle, et ignore l'admin, les notes et les lignes vides", () => {
+    expect(lireOfficiels(FICHIER)).toEqual(attendu);
+    expect(lireOfficiels("\uFEFF" + FICHIER.replaceAll("\n", "\r\n"))).toEqual(attendu);
+    expect(verifier(lireOfficiels(FICHIER))).toEqual({});
+  });
+
+  test("accepte un seul scrutateur, pour un essai", () => {
+    const court = FICHIER.split("\n").filter((l) => !/5555|6666/.test(l)).join("\n");
+    expect(lireOfficiels(court).scrutateurs).toEqual([a(7)]);
+  });
+
+  test("refuse un fichier incomplet, ou un autre fichier", () => {
+    for (const texte of ["", "bonjour", FICHIER.replace(/^Agent.*$/m, ""), FICHIER + `Responsable ; ${a(8)}`])
+      expect(() => lireOfficiels(texte)).toThrow("OfficielsIncomplets");
+  });
+
+  test("refuse un fichier avec une clé privée", () => {
+    expect(() => lireOfficiels(FICHIER + "Agent ; 0x" + "ab".repeat(32))).toThrow("ClePriveeDansFichier");
+  });
+
+  test("une adresse fausse ou en double est signalée sur son champ", () => {
+    const lus = lireOfficiels(FICHIER.replace(a(3), "0x123").replace(a(7), a(1)));
+    expect(Object.keys(verifier(lus))).toEqual(["responsables.1", "scrutateurs.2"]);
   });
 });

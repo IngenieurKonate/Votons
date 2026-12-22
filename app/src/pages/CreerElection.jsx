@@ -3,13 +3,16 @@ import { useNavigate } from "react-router-dom";
 import Bouton from "../components/Bouton";
 import Champ from "../components/Champ";
 import ChoixCompte from "../components/ChoixCompte";
+import ChoixFichier from "../components/ChoixFichier";
 import ChoixPhoto from "../components/ChoixPhoto";
 import ComptePret from "../components/ComptePret";
 import SuiviTransaction from "../components/SuiviTransaction";
 import { useSession, utiliserCompte } from "../services/compte";
 import { AIDES_ESSAI, COMPTE_FICTIF, COMPTES_DEMO, COMPTES_EXEMPLE, creerElection } from "../services/elections";
+import { messageErreur } from "../services/erreurs";
 import { exempleTetouan } from "../services/exempleTetouan";
 import {
+  lireOfficiels,
   MAX_CANDIDATS,
   MIN_CANDIDATS,
   SAISIE_VIDE,
@@ -23,6 +26,7 @@ export default function CreerElection() {
   const [saisie, setSaisie] = useState(SAISIE_VIDE);
   const [photos, setPhotos] = useState([]); // photos[i] : celle choisie pour le candidat i
   const [erreurs, setErreurs] = useState({});
+  const [fichier, setFichier] = useState({}); // celui des officiels : { charge } ou { erreur }
   const { suivi, enCours, lancer } = useAction();
   const formulaire = useRef(null);
   const naviguer = useNavigate();
@@ -37,6 +41,20 @@ export default function CreerElection() {
   function remplacer(suivante) {
     setSaisie(suivante);
     setErreurs({});
+    setFichier({});
+  }
+
+  // Remplit les adresses d'un coup, et montre tout de suite celles qui ne vont pas
+  function remplirOfficiels(texte) {
+    try {
+      const suivante = { ...saisie, ...lireOfficiels(texte) };
+      remplacer(suivante);
+      const trouvees = Object.entries(verifierSaisie(suivante, compte, Date.now() / 1000));
+      setErreurs(Object.fromEntries(trouvees.filter(([champ]) => /^(agent|responsables|scrutateurs)/.test(champ))));
+      setFichier({ charge: true });
+    } catch (e) {
+      setFichier({ erreur: messageErreur(e.message) });
+    }
   }
 
   // Propriétés d'un champ simple ("nom"), ou d'un champ dans une liste ("candidats", 2)
@@ -155,8 +173,20 @@ export default function CreerElection() {
             </Bouton>
           </fieldset>
 
-          <fieldset disabled={enCours}>
+          <fieldset className="officiels" disabled={enCours}>
             <legend>Les officiels</legend>
+            <ChoixFichier
+              petit
+              nom="Remplir depuis un fichier"
+              accept=".txt,.csv,text/plain,text/csv"
+              lire={remplirOfficiels}
+              charge={fichier.charge}
+            />
+            {fichier.erreur && (
+              <p className="champ-erreur" role="alert">
+                {fichier.erreur}
+              </p>
+            )}
             <p className="secondaire">
               Collez l'adresse MetaMask de chacun. Elles doivent toutes être différentes, et
               différentes de la vôtre.

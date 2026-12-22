@@ -674,6 +674,42 @@ a {
   font-stretch: 112%;
 }
 
+/* Le bouton du fichier est en haut à droite, à côté du titre */
+.formulaire .officiels {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.officiels > * {
+  grid-column: 1 / -1;
+}
+
+.officiels > legend {
+  grid-column: 1;
+}
+
+.officiels > legend + .champ {
+  grid-column: 2;
+}
+
+.officiels > legend + .champ .champ-ligne {
+  flex-direction: row-reverse;
+}
+
+@media (max-width: 560px) {
+  .formulaire .officiels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .officiels > legend,
+  .officiels > legend + .champ {
+    grid-column: 1 / -1;
+  }
+
+  .officiels > legend + .champ .champ-ligne {
+    flex-direction: row;
+  }
+}
+
 .deux-colonnes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -697,6 +733,7 @@ a {
 
 .champ-ligne {
   display: flex;
+  min-width: 0; /* sinon un champ d'adresse dépasse de la carte sur téléphone */
   align-items: center;
   gap: 1rem;
 }

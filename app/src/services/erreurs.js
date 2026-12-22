@@ -47,6 +47,8 @@ const MESSAGES = {
     "MetaMask garde l'historique d'une ancienne blockchain locale. Dans MetaMask : Paramètres, Outils de développement, supprimez les données d'activité et de nonce, puis réessayez",
   MetaMaskReseau:
     "MetaMask n'arrive pas à joindre la blockchain. Vérifiez l'adresse du réseau dans MetaMask (en local : http://127.0.0.1:8545)",
+  OfficielsIncomplets: "Il faut 1 agent, 3 responsables, et 1 ou 3 scrutateurs. Une ligne par personne, par exemple : Agent ; 0x...",
+  ClePriveeDansFichier: "Ce fichier contient une clé privée. Ne la montrez à personne, et mettez seulement des adresses publiques",
   PreuveImpossible: "La preuve n'a pas pu être créée. Vérifiez vos informations",
   CalculIndisponible: "Le site ne répond plus, la preuve n'a pas pu être créée. Vérifiez votre connexion, puis réessayez",
 };

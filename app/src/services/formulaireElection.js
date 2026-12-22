@@ -62,6 +62,31 @@ export function verifierSaisie(saisie, admin, maintenant) {
   return erreurs;
 }
 
+const ROLES = [
+  ["agent", /^agent/i],
+  ["responsables", /^responsable/i],
+  ["scrutateurs", /^scrutateur/i],
+];
+
+// Lit le fichier des officiels : une ligne par personne, « Responsable ; 0x... ».
+// Renvoie { agent, responsables, scrutateurs }. Les adresses elles-mêmes sont contrôlées par verifierSaisie.
+export function lireOfficiels(texte) {
+  // 64 caractères hexadécimaux : une clé privée. Elle ne doit même pas s'afficher
+  if (/[0-9a-f]{64}/i.test(texte)) throw new Error("ClePriveeDansFichier");
+
+  const lus = { agent: [], responsables: [], scrutateurs: [] };
+  for (const ligne of texte.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    const morceaux = ligne.split(/[;,:=\t]/).map((m) => m.trim()).filter(Boolean);
+    const role = ROLES.find(([, mot]) => mot.test(morceaux[0] ?? ""))?.[0];
+    if (role && morceaux.length > 1) lus[role].push(morceaux.at(-1)); // les autres lignes sont des notes
+  }
+
+  const { agent, responsables, scrutateurs } = lus;
+  if (agent.length !== 1 || responsables.length !== 3 || ![1, 3].includes(scrutateurs.length))
+    throw new Error("OfficielsIncomplets");
+  return { agent: agent[0], responsables, scrutateurs };
+}
+
 // Saisie correcte -> structure `Parametres` du contrat (contrat_interface.md, partie 6.2)
 export function versParametres(saisie) {
   const adresse = (texte) => getAddress(texte.trim());
