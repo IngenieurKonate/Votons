@@ -1,0 +1,30 @@
+# Met le relayeur en ligne sur Render (offre gratuite).
+services:
+  - type: web
+    name: votons-relayeur
+    runtime: node
+    plan: free
+    region: frankfurt
+    # Sans les outils de développement (Hardhat, Vite) : le relayeur n'en a pas besoin
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run relayeur
+    healthCheckPath: /
+    # Un changement du site ne redémarre pas le relayeur
+    buildFilter:
+      paths:
+        - relayer/**
+        - shared/contracts/adresses.json
+        - package.json
+        - package-lock.json
+        - render.yaml
+    envVars:
+      # Demandée par Render à la création, jamais écrite ici
+      - key: CLE_PRIVEE
+        sync: false
+      - key: RPC_URL
+        value: https://ethereum-sepolia-rpc.publicnode.com
+      - key: RESEAU
+        value: "11155111"
+      # Adresses du site autorisées, séparées par des virgules
+      - key: SITES
+        value: http://localhost:5173
