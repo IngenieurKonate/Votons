@@ -17,6 +17,7 @@ const MESSAGES = {
   EnregistrementImpossible: "Le fichier n'a pas pu être enregistré. Réessayez, ou choisissez un autre dossier",
   CompteNonSignable: "Ce compte d'essai ne peut pas signer. Connectez MetaMask avec le compte de votre rôle",
   ReseauIndisponible: "Le réseau ne répond pas. Réessayez dans un instant",
+  HistoriqueIndisponible: "Les anciens votes n'ont pas pu être relus. Ils sont toujours sur la blockchain. Réessayez dans un instant",
   // Erreurs trouvées par le site, avant tout envoi
   CnieInvalide: "Le numéro de CNIE contient seulement des lettres et des chiffres",
   CodeInvalide: "Ce code d'inscription n'est pas valide",

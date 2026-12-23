@@ -6,6 +6,7 @@ import adresses from "../../../shared/contracts/adresses.json";
 import FICHIER_ELECTION from "../../../shared/contracts/Election.json";
 import FICHIER_FACTORY from "../../../shared/contracts/ElectionFactory.json";
 import { fournisseurMetaMask, lireSession } from "./compte";
+import { lireHistorique, reessayer } from "./historique";
 import { LOCAL, RESEAU_VOULU, RESEAUX } from "./reseaux";
 
 export const FACTORY = adresses[RESEAU_VOULU]?.ElectionFactory;
@@ -26,6 +27,8 @@ const RPC = import.meta.env.VITE_RPC || RESEAUX[RESEAU_VOULU].ajout.rpcUrls[0];
 const RELAYEUR = (import.meta.env.VITE_RELAYEUR || "http://localhost:3001").replace(/\/$/, "");
 
 const lecteur = new JsonRpcProvider(RPC, RESEAU_VOULU, { staticNetwork: true });
+// Les anciens événements viennent d'un service qui les garde tous (reseaux.js), une demande à la fois
+const archives = new JsonRpcProvider(RESEAUX[RESEAU_VOULU].historique ?? RPC, RESEAU_VOULU, { staticNetwork: true, batchMaxCount: 1 });
 const factory = FACTORY && new Contract(FACTORY, FICHIER_FACTORY.abi, lecteur);
 const contrat = (adresse, qui = lecteur) => new Contract(adresse, FICHIER_ELECTION.abi, qui);
 
@@ -151,25 +154,40 @@ export const totauxDechiffres = (id) =>
 
 // ---------------------------------------------------------------- vérifications publiques
 
-const BLOCS_PAR_LECTURE = 10_000; // les fournisseurs limitent la taille d'une lecture
-
-// Tous les événements `nom` d'une élection, depuis le déploiement des contrats
-async function lireEvenements(adresse, nom) {
-  const e = contrat(adresse);
-  const dernier = await lecteur.getBlockNumber();
-  const trouves = [];
-  for (let debut = adresses[RESEAU_VOULU].bloc; debut <= dernier; debut += BLOCS_PAR_LECTURE)
-    trouves.push(...(await e.queryFilter(nom, debut, Math.min(debut + BLOCS_PAR_LECTURE - 1, dernier))));
-  return trouves;
+// Les événements d'une élection. `attendus` : { nom: nombre annoncé par le contrat }, pour s'arrêter
+// dès que tout est trouvé. Rend { nom: [événements] }.
+async function lireEvenements(adresse, attendus) {
+  const { interface: abi } = contrat(adresse);
+  const noms = Object.keys(attendus);
+  const topics = [noms.map((nom) => abi.getEvent(nom).topicHash)];
+  const compter = (evenements, nom) => evenements.filter((e) => e.name === nom).length;
+  try {
+    const trouves = await lireHistorique(
+      async (fromBlock, toBlock) =>
+        (await archives.getLogs({ address: adresse, topics, fromBlock, toBlock })).map((log) => {
+          const { name, args } = abi.parseLog(log);
+          return { name, args, blockNumber: log.blockNumber };
+        }),
+      {
+        premier: adresses[RESEAU_VOULU].bloc,
+        dernier: await reessayer(() => archives.getBlockNumber()),
+        complet: (evenements) => noms.every((nom) => compter(evenements, nom) >= attendus[nom]),
+      },
+    );
+    return Object.fromEntries(noms.map((nom) => [nom, trouves.filter((e) => e.name === nom)]));
+  } catch (erreur) {
+    console.error("Votons, historique illisible :", erreur);
+    throw new Error("HistoriqueIndisponible", { cause: erreur });
+  }
 }
 
 // Les votes chiffrés et les parts des scrutateurs, pour refaire le comptage (comptage.js)
-export const lireVotesEtParts = ({ adresse }) =>
+export const lireVotesEtParts = ({ adresse, nombreVotes, scrutateurs }) =>
   lire(async () => {
-    const [votes, parts] = await Promise.all([
-      lireEvenements(adresse, "VoteAccepte"),
-      lireEvenements(adresse, "PartDeposee"),
-    ]);
+    const { VoteAccepte: votes, PartDeposee: parts } = await lireEvenements(adresse, {
+      VoteAccepte: nombreVotes,
+      PartDeposee: scrutateurs.length,
+    });
     return {
       votes: votes.map(({ args }) => ({ nullifier: String(args.nullifier), bulletin: texte(args.bulletin) })),
       parts: parts.map(({ args }) => texte(args.parts)),
@@ -177,9 +195,9 @@ export const lireVotesEtParts = ({ adresse }) =>
   });
 
 // Le bloc où chaque électeur a été inscrit : { empreinte: numéro de bloc }
-export const lireBlocsInscription = ({ adresse }) =>
+export const lireBlocsInscription = ({ adresse, feuilles }) =>
   lire(async () => {
-    const inscriptions = await lireEvenements(adresse, "ElecteurInscrit");
+    const { ElecteurInscrit: inscriptions } = await lireEvenements(adresse, { ElecteurInscrit: feuilles.length });
     return Object.fromEntries(inscriptions.map(({ args, blockNumber }) => [String(args.feuille), blockNumber]));
   });
 

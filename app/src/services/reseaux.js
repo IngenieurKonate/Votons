@@ -15,6 +15,8 @@ export const RESEAUX = {
   },
   [SEPOLIA]: {
     nom: "Sepolia",
+    // Garde tous les anciens événements. PublicNode les efface après environ 33 heures
+    historique: "https://sepolia.gateway.tenderly.co",
     ajout: {
       chainName: "Sepolia",
       rpcUrls: ["https://ethereum-sepolia-rpc.publicnode.com"],
