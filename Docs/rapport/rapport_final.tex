@@ -88,56 +88,92 @@
 % Élément à compléter. Il ne doit en rester aucun avant le rendu.
 \newcommand{\afaire}[1]{\textcolor{rouge}{\textbf{[À compléter : #1]}}}
 
+
+% ---------- Illustration de la garde et de la page de fin : l'urne entourée de sa chaîne de blocs ----------
+\tikzset{iso/.style={x={(0.866cm,-0.5cm)}, y={(0.866cm,0.5cm)}, z={(0cm,1cm)}}}
+% \cube{x}{y}{côté}{hauteur}
+\newcommand{\cube}[4]{%
+  \begin{scope}[shift={(#1,#2,0)}, line join=round, line width=0.5pt, draw=black!75]
+    \filldraw[fill=black!3]  (0,0,#4) -- (#3,0,#4) -- (#3,#3,#4) -- (0,#3,#4) -- cycle;
+    \filldraw[fill=black!9]  (0,0,0) -- (#3,0,0) -- (#3,0,#4) -- (0,0,#4) -- cycle;
+    \filldraw[fill=black!18] (#3,0,0) -- (#3,#3,0) -- (#3,#3,#4) -- (#3,0,#4) -- cycle;
+    \foreach \k in {0.3,0.5,0.7}{\draw[black!35, line width=0.35pt] (#3*0.18,0,#4*\k) -- (#3*0.82,0,#4*\k);}
+  \end{scope}}
+\newcommand{\illustration}{%
+  \begin{scope}[iso]
+    \foreach \t in {-6,-5,...,6}{\draw[black!10, line width=0.3pt] (\t,-6,0) -- (\t,6,0) (-6,\t,0) -- (6,\t,0);}
+    \draw[black!55, line width=0.9pt] (-3.4,-3.4,0) -- (-3.4,3.4,0) -- (3.4,3.4,0) -- (3.4,-3.4,0) -- cycle;
+    \draw[black!55, line width=0.9pt, densely dashed] (-3.4,0,0) -- (3.4,0,0) (0,-3.4,0) -- (0,3.4,0);
+    \cube{-4}{2.8}{1.2}{1.1}
+    \cube{-4}{-0.6}{1.2}{1.1}
+    \cube{-0.6}{2.8}{1.2}{1.1}
+    \cube{-4}{-4}{1.2}{1.1}
+    \cube{2.8}{2.8}{1.2}{1.1}
+    \begin{scope}[line join=round, line width=0.6pt, draw=black!85]
+      \filldraw[fill=black!2]  (-1.3,-1.3,2.1) -- (1.3,-1.3,2.1) -- (1.3,1.3,2.1) -- (-1.3,1.3,2.1) -- cycle;
+      \filldraw[fill=black!10] (-1.3,-1.3,0) -- (1.3,-1.3,0) -- (1.3,-1.3,2.1) -- (-1.3,-1.3,2.1) -- cycle;
+      \filldraw[fill=black!22] (1.3,-1.3,0) -- (1.3,1.3,0) -- (1.3,1.3,2.1) -- (1.3,-1.3,2.1) -- cycle;
+      \draw[line width=1.6pt, black!80] (-0.75,0,2.1) -- (0.75,0,2.1);
+      \filldraw[fill=white] (-0.6,0,2.1) -- (0.6,0,2.1) -- (0.6,0,3.5) -- (-0.6,0,3.5) -- cycle;
+      \draw[line width=1.1pt, line cap=round] (-0.28,0,2.85) -- (-0.05,0,2.6) -- (0.32,0,3.15);
+      \filldraw[fill=white] (-0.42,-1.3,0.5) -- (0.42,-1.3,0.5) -- (0.42,-1.3,1.12) -- (-0.42,-1.3,1.12) -- cycle;
+      \draw[line width=0.9pt] (-0.26,-1.3,1.12) -- (-0.26,-1.3,1.32) .. controls (-0.26,-1.3,1.68) and (0.26,-1.3,1.68) .. (0.26,-1.3,1.32) -- (0.26,-1.3,1.12);
+      \draw[line width=0.9pt, line cap=round] (0,-1.3,0.9) -- (0,-1.3,0.72);
+    \end{scope}
+    \cube{-0.6}{-4}{1.2}{1.1}
+    \cube{2.8}{-0.6}{1.2}{1.1}
+    \cube{2.8}{-4}{1.2}{1.1}
+  \end{scope}}
+
+% Page de fin
+\newcommand{\pagedefin}{%
+  \clearpage\thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[inner sep=0pt, text=nuit] at ([yshift=5.2cm]current page.center) {\fontsize{48}{58}\selectfont\bfseries Fin};
+    \begin{scope}[shift={([yshift=-3.4cm]current page.center)}, scale=0.98, transform shape]\illustration\end{scope}
+  \end{tikzpicture}\null}
+
 \begin{document}
 
 % =====================================================================
 % PAGE DE GARDE
 % =====================================================================
-\newgeometry{top=1.4cm,bottom=1cm,left=1.6cm,right=1.6cm}
 \begin{titlepage}
-\centering\color{nuit}
-% En haut, près des angles : l'école et la filière
-\begin{minipage}[c]{0.5\linewidth}
-\raggedright
-\includegraphics[width=7.5cm]{logo_ensa}
-\end{minipage}\hfill
-\begin{minipage}[c]{0.45\linewidth}
-\raggedleft\large
-\textbf{Filière Big Data \& IA}\\[0.35em]
-3\ieme{} année du cycle ingénieur
-\end{minipage}\par
-
-% Au centre : le titre, puis l'application
-\vspace*{\stretch{1}}
-{\LARGE\bfseries
-Conception et développement d'un système\\[0.35em]
-de vote électronique décentralisé, anonyme\\[0.35em]
-et vérifiable sur la blockchain Ethereum\par}
-\vspace{1.2cm}
-{\color{violet}\rule{3cm}{1.5pt}\par}
-\vspace{1.6cm}
-\includegraphics[width=9cm]{logo_votons}\par
-\vspace{1.8cm}
-{\large Projet de fin de module : Fondamentaux de la Blockchain\par}
-\vspace*{\stretch{1}}
-
-% En bas : les personnes et l'année
-\begin{minipage}[t]{0.48\linewidth}
-\raggedright\large
-Réalisé par :\\[0.5em]
-\textbf{Bachirou Konaté}\\[0.2em]
-\textbf{Michel Sagesse Kolie}\\[0.2em]
-\textbf{Karamo Sylla}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.48\linewidth}
-\raggedleft\large
-Encadré par :\\[0.5em]
-\textbf{Pr. Imad Sassi}
-\end{minipage}\par
-\vspace{0.9cm}
-{\large Année universitaire 2026-2027\par}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % En haut : le logo de Votons à gauche, celui de l'école à droite
+  \node[anchor=west, inner sep=0pt] at ([xshift=2.5cm, yshift=-3cm]current page.north west)
+    {\includegraphics[height=1.0cm]{votons_logotype_noir}};
+  \node[anchor=east, inner sep=0pt] at ([xshift=-2.5cm, yshift=-3cm]current page.north east)
+    {\includegraphics[height=1.95cm]{logo_ensa_tetouan_horizontal}};
+  \node[anchor=north, align=center, inner sep=0pt, text=nuit] at ([yshift=-4.9cm]current page.north)
+    {\large École Nationale des Sciences Appliquées de Tétouan\\[0.15cm]
+     Filière Data Science, Big Data et Intelligence Artificielle\\[0.05cm]
+     3\ieme{} année du cycle ingénieur};
+  % Au centre : le titre
+  \node[anchor=north, align=center, inner sep=0pt, text width=16cm, text=nuit] at ([yshift=-7.8cm]current page.north)
+    {{\LARGE\bfseries
+     Conception et développement d'un système\\[0.35em]
+     de vote électronique décentralisé, anonyme\\[0.35em]
+     et vérifiable sur la blockchain Ethereum\par}
+     \vspace{0.9cm}
+     {\color{violet}\rule{3cm}{1.5pt}\par}
+     \vspace{0.9cm}
+     {\large Projet de fin de module : Fondamentaux de la Blockchain\par}};
+  % Les personnes et l'année
+  \node[anchor=north west, align=left, inner sep=0pt, text=nuit] at ([xshift=2.5cm, yshift=-13.7cm]current page.north west)
+    {\large Réalisé par :\\[0.5em]
+     \large\textbf{Bachirou Konaté}\\[0.2em]
+     \large\textbf{Michel Sagesse Kolie}\\[0.2em]
+     \large\textbf{Karamo Sylla}};
+  \node[anchor=north east, align=right, inner sep=0pt, text=nuit] at ([xshift=-2.5cm, yshift=-13.7cm]current page.north east)
+    {\large Encadré par :\\[0.5em]
+     \large\textbf{Pr. Imad Sassi}\\[0.5em]
+     Année universitaire 2026-2027};
+  % En bas : l'urne entourée de sa chaîne de blocs
+  \begin{scope}[shift={([yshift=5.3cm]current page.south)}, scale=0.92, transform shape]\illustration\end{scope}
+\end{tikzpicture}
 \end{titlepage}
-\restoregeometry
 
 % =====================================================================
 % PAGES DE DÉBUT
@@ -2180,5 +2216,7 @@ Envoi au contrat & 7 & 10 votes simultanés, double envoi, manque d'ETH, réseau
 Élection de Tétouan & 4 & 20 électeurs, double vote refusé, résultat juste \\
 \end{longtable}
 \normalsize\renewcommand{\arraystretch}{1.3}
+
+\pagedefin
 
 \end{document}
