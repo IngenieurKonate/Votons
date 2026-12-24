@@ -340,7 +340,7 @@ Votons/
 │   ├── contrat_interface.md        Ce que les parties s'échangent
 │   ├── assets/                     Logo et visuels du README
 │   ├── marque/                     Charte de marque (PDF) et logos
-│   └── rapport/                    Rapport final
+│   └── rapport/                    Rapport final (PDF), sa source LaTeX et ses images
 │
 ├── package.json               Dépendances, aux versions figées, et commandes
 ├── package-lock.json          Versions exactes de toutes les dépendances
@@ -431,6 +431,7 @@ Avant de coder, lire les [règles de travail](CONTRIBUTING.md).
 | Document | Contenu |
 |:---|:---|
 | [Document de cadrage](Docs/Document_de_cadrage.pdf) | Le projet expliqué, le cas d'usage, l'architecture, la répartition et le planning |
+| [Rapport final](Docs/rapport/rapport_final.pdf) | Le projet complet : contexte, conception, cryptographie, tests, sécurité et limites |
 | [PRD](Docs/PRD.md) | Ce que fait l'application, page par page |
 | [Contrat d'interface](Docs/contrat_interface.md) | Ce que les parties s'échangent : entrées publiques des preuves, formules, fonctions du contrat |
 | [Sujet](Docs/Project_proposal.md) | Le sujet du professeur |

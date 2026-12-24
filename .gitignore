@@ -25,6 +25,8 @@ circuits/build/
 # LaTeX build files
 *.aux
 *.toc
+*.lof
+*.lot
 *.out
 *.fls
 *.fdb_latexmk

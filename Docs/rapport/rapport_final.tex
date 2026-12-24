@@ -1,0 +1,2184 @@
+% Rapport final de Votons.
+% Pour le compiler, depuis Docs/rapport : latexmk -pdf rapport_final.tex
+% Toutes les images sont dans images_rapport/.
+\documentclass[11pt,a4paper]{report}
+
+% ---------- Encodage et langue ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchsetup{StandardItemLabels=true}
+\addto\captionsfrench{\def\tablename{Tableau}}
+\usepackage{microtype}
+
+% ---------- Mise en page ----------
+\usepackage[margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{array,tabularx,booktabs,longtable}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{images_rapport/}}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,babel}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Couleurs de la charte ----------
+\definecolor{nuit}{HTML}{16112A}
+\definecolor{violet}{HTML}{8A2BE2}
+\definecolor{ardoise}{HTML}{5E5873}
+\definecolor{ligne}{HTML}{E2DEEA}
+\definecolor{porcelaine}{HTML}{F5F4F8}
+\definecolor{rouge}{HTML}{A8201A}
+
+% ---------- Titres ----------
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\titleformat{\chapter}[display]{\bfseries\color{nuit}}
+  {\large\color{ardoise}\chaptertitlename~\thechapter}{0.4em}{\huge}[\vspace{0.5em}{\color{violet}\titlerule[1.5pt]}]
+\titleformat{name=\chapter,numberless}[display]{\bfseries\color{nuit}}
+  {}{0pt}{\huge}[\vspace{0.5em}{\color{violet}\titlerule[1.5pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{1.8em}
+\titleformat{\section}{\Large\bfseries\color{nuit}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{nuit}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{nuit}}{\thesubsubsection}{0.6em}{}
+
+% ---------- En-tête et pied de page ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\color{ardoise}Votons}
+\fancyhead[R]{\small\color{ardoise}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\linespread{1.08}
+\setlist{itemsep=0.25em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.3}
+\captionsetup{font=small,labelfont=bf}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{porcelaine},frame=single,
+  rulecolor=\color{ligne},breaklines=true,columns=fullflexible,keepspaces=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c c}}1}
+
+% ---------- Commandes communes ----------
+% Encadré : \begin{encadre}{Titre} ... \end{encadre}
+\newtcolorbox{encadre}[1]{enhanced,breakable,colback=porcelaine,colframe=nuit,
+  fonttitle=\bfseries,title={#1},arc=2mm,boxrule=0.8pt,left=3mm,right=3mm,top=2mm,bottom=2mm}
+
+% Capture du site : \capture{fichier}{largeur}{légende}
+\newcommand{\capture}[3]{\begin{figure}[H]\centering
+  \fcolorbox{ligne}{white}{\includegraphics[width=#2\linewidth]{#1}}\caption{#3}\label{fig:#1}\end{figure}}
+
+% Chapitre sans numéro, présent dans la table des matières
+\newcommand{\chapitrelibre}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}\markboth{#1}{}}
+
+% Élément à compléter. Il ne doit en rester aucun avant le rendu.
+\newcommand{\afaire}[1]{\textcolor{rouge}{\textbf{[À compléter : #1]}}}
+
+\begin{document}
+
+% =====================================================================
+% PAGE DE GARDE
+% =====================================================================
+\newgeometry{top=1.4cm,bottom=1cm,left=1.6cm,right=1.6cm}
+\begin{titlepage}
+\centering\color{nuit}
+% En haut, près des angles : l'école et la filière
+\begin{minipage}[c]{0.5\linewidth}
+\raggedright
+\includegraphics[width=7.5cm]{logo_ensa}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\linewidth}
+\raggedleft\large
+\textbf{Filière Big Data \& IA}\\[0.35em]
+3\ieme{} année du cycle ingénieur
+\end{minipage}\par
+
+% Au centre : le titre, puis l'application
+\vspace*{\stretch{1}}
+{\LARGE\bfseries
+Conception et développement d'un système\\[0.35em]
+de vote électronique décentralisé, anonyme\\[0.35em]
+et vérifiable sur la blockchain Ethereum\par}
+\vspace{1.2cm}
+{\color{violet}\rule{3cm}{1.5pt}\par}
+\vspace{1.6cm}
+\includegraphics[width=9cm]{logo_votons}\par
+\vspace{1.8cm}
+{\large Projet de fin de module : Fondamentaux de la Blockchain\par}
+\vspace*{\stretch{1}}
+
+% En bas : les personnes et l'année
+\begin{minipage}[t]{0.48\linewidth}
+\raggedright\large
+Réalisé par :\\[0.5em]
+\textbf{Bachirou Konaté}\\[0.2em]
+\textbf{Michel Sagesse Kolie}\\[0.2em]
+\textbf{Karamo Sylla}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\raggedleft\large
+Encadré par :\\[0.5em]
+\textbf{Pr. Imad Sassi}
+\end{minipage}\par
+\vspace{0.9cm}
+{\large Année universitaire 2026-2027\par}
+\end{titlepage}
+\restoregeometry
+
+% =====================================================================
+% PAGES DE DÉBUT
+% =====================================================================
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+\chapitrelibre{Remerciements}
+
+Depuis notre entrée en cycle ingénieur, nous avons beaucoup appris, parfois douté, et surtout progressé. Ce rapport porte la trace de ces trois années, et de toutes les personnes qui nous ont aidés à les traverser.
+
+Nous remercions d'abord l'ensemble de nos professeurs, pour le savoir qu'ils nous ont transmis et pour l'exigence avec laquelle ils nous ont fait grandir.
+
+Nous adressons une pensée toute particulière au \textbf{Pr. Imad Sassi}. Il est à nos côtés depuis la première année, et peu de personnes auront autant compté dans notre formation. Au fil de ces trois ans, il nous a donné bien plus que des cours : des conseils qui nous ont guidés, un encadrement sur lequel nous avons toujours pu compter, et l'envie d'aller plus loin. Qu'il trouve ici l'expression de notre profonde gratitude.
+
+Nous le remercions enfin pour le module \emph{Fondamentaux de la Blockchain} et pour le sujet qu'il nous a confié. En réunissant la cryptographie, les contrats intelligents et le développement web dans un même projet, ce sujet nous a permis de confronter les principes vus en cours à un cas réel. C'est en construisant Votons que nous avons approfondi notre compréhension, et nous sommes fiers de lui présenter aujourd'hui le résultat de ce travail.
+
+\chapitrelibre{Résumé}
+
+Un vote en ligne doit répondre à deux exigences qui semblent se contredire : chacun doit pouvoir vérifier le résultat, mais personne ne doit savoir qui a voté pour qui. Ce projet présente \textbf{Votons}, une plateforme qui permet à une commune, une association ou une entreprise d'organiser ses propres élections sur la blockchain Ethereum, avec jusqu'à 9 candidats, le vote blanc et 8\,192 électeurs. Un agent inscrit chaque électeur sous la forme d'une empreinte cryptographique, sans que son identité apparaisse sur la blockchain. Au moment du vote, le navigateur de l'électeur chiffre son choix et crée une preuve à divulgation nulle de connaissance (ZK-SNARK) : elle montre qu'il est inscrit et que son bulletin est correct, sans révéler ni son identité ni son choix. Un relayeur transmet ce vote et paie les frais, pour que l'électeur n'ait besoin ni de wallet ni d'ETH. Un contrat intelligent écrit en Solidity vérifie la preuve, refuse tout double vote et additionne les votes sans les ouvrir. À la fin, trois scrutateurs déchiffrent ensemble le total, et seulement le total, que chacun peut ensuite recompter à partir des données publiques. Le système a été testé en local, puis lors d'une élection complète sur le réseau de test Sepolia, dont le résultat publié correspond aux votes enregistrés.
+
+\textbf{Mots-clés :} vote électronique, blockchain, Ethereum, preuve à divulgation nulle de connaissance, ZK-SNARK, chiffrement homomorphe, contrat intelligent.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapitrelibre{Liste des abréviations}
+
+\begin{tabularx}{\linewidth}{L{2.6cm}Y}
+\toprule
+\textbf{Abréviation} & \textbf{Signification} \\
+\midrule
+ABI & \emph{Application Binary Interface}, la liste des fonctions d'un contrat \\
+API & \emph{Application Programming Interface} \\
+CNIE & Carte nationale d'identité électronique \\
+EIP & \emph{Ethereum Improvement Proposal}, une proposition d'évolution d'Ethereum \\
+ETH & Ether, la monnaie d'Ethereum \\
+RPC & \emph{Remote Procedure Call}, l'accès à la blockchain par le réseau \\
+ZK & \emph{Zero-Knowledge}, à divulgation nulle de connaissance \\
+ZK-SNARK & \emph{Zero-Knowledge Succinct Non-interactive Argument of Knowledge} \\
+\bottomrule
+\end{tabularx}
+
+\clearpage
+\pagenumbering{arabic}
+
+% =====================================================================
+\chapter{Introduction et présentation de l'application}
+% =====================================================================
+
+Ce chapitre présente le problème que nous avons voulu résoudre, puis Votons, l'application que nous avons construite pour y répondre. Il se termine par la façon dont nous avons organisé le travail.
+
+\section{Introduction}
+
+\subsection{Contexte}
+
+Voter en ligne n'est plus une idée théorique. En Estonie, lors des élections législatives de mars 2023, environ 51~\% des votes ont été déposés par Internet \cite{err}. C'était la première fois que le vote en ligne y dépassait le vote sur papier. Pour l'électeur, l'avantage est clair : il vote de chez lui, sans se déplacer ni attendre. Pour l'organisateur, le comptage est rapide.
+
+Mais ces systèmes demandent de faire confiance à ceux qui les construisent et les gèrent. Dans un bureau de vote, chacun peut voir l'urne et assister au dépouillement. En ligne, l'urne devient un programme, et l'électeur ne voit plus rien.
+
+Un exemple montre que ce risque est réel. En 2019, des chercheurs ont étudié le code du système de vote de la Poste suisse. Ils y ont trouvé une faille dans une preuve cryptographique censée garantir le résultat : une autorité malhonnête aurait pu modifier des votes tout en présentant une preuve jugée valide \cite{suisse}. Nous en retenons deux leçons :
+
+\begin{itemize}
+  \item une erreur de cryptographie peut rester invisible, même dans un projet professionnel ;
+  \item un système de vote doit pouvoir être vérifié par d'autres personnes que ses auteurs. C'est parce que le code était accessible que la faille a été trouvée.
+\end{itemize}
+
+\subsection{Problématique}
+
+Un vote en ligne doit respecter deux exigences qui semblent se contredire :
+
+\begin{itemize}
+  \item \textbf{le résultat doit être vérifiable :} chacun doit pouvoir contrôler que les votes sont bien comptés, et qu'ils viennent de personnes autorisées ;
+  \item \textbf{le vote doit rester secret :} personne ne doit savoir qui a voté pour qui.
+\end{itemize}
+
+Les deux solutions les plus simples échouent chacune sur un point, comme le montre la figure~\ref{fig:dilemme}. Publier chaque vote avec le nom de l'électeur rend le comptage vérifiable, mais détruit le secret. Tout garder sur un serveur protège le secret, mais oblige à croire l'organisateur sur parole.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  s/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=4.3cm,minimum height=1.7cm,align=center,font=\small},
+  o/.style={font=\small,text width=4.5cm,align=center}]
+\node[s] (a) at (0,0) {\textbf{Tout publier}\\\footnotesize chaque vote, avec un nom};
+\node[s] (b) at (5.4,0) {\textbf{Tout cacher}\\\footnotesize sur le serveur de l'organisateur};
+\node[s,fill=nuit,text=white] (c) at (10.8,0) {\textbf{Votons}\\\footnotesize votes chiffrés et preuves, sur une blockchain publique};
+\node[o,below=0.35cm of a] {Résultat vérifiable : \textbf{oui}\\Vote secret : \textcolor{rouge}{\textbf{non}}};
+\node[o,below=0.35cm of b] {Résultat vérifiable : \textcolor{rouge}{\textbf{non}}\\Vote secret : \textbf{oui}};
+\node[o,below=0.35cm of c] {Résultat vérifiable : \textbf{oui}\\Vote secret : \textbf{oui}};
+\end{tikzpicture}
+\caption{Les deux exigences d'un vote en ligne, et trois façons d'y répondre}
+\label{fig:dilemme}
+\end{figure}
+
+Une blockchain publique répond à la première exigence. Les règles du vote sont écrites dans un contrat que personne ne peut modifier en cachette, et chaque opération est visible. Elle aggrave en revanche la seconde, car tout ce qu'on y écrit est public.
+
+C'est ici qu'interviennent les \textbf{preuves à divulgation nulle de connaissance}. Elles permettent de prouver qu'une affirmation est vraie sans donner aucune autre information. Par exemple, un électeur peut prouver \og je suis sur la liste \fg{} sans dire quel nom de la liste est le sien.
+
+Notre problématique est donc la suivante :
+
+\begin{encadre}{Problématique}
+Comment permettre à tous de vérifier le résultat d'une élection organisée sur une blockchain publique, sans que personne, pas même l'organisateur, puisse savoir qui a voté pour qui ?
+\end{encadre}
+
+\subsection{État de l'art}
+
+Avant de concevoir notre système, nous avons étudié trois solutions existantes. Chacune répond à une partie du problème.
+
+\textbf{Helios} \cite{helios}, publié en 2008, est un système de vote sur le web que tout le monde peut vérifier. Son auteur résume son choix ainsi : on ne fait confiance à personne pour l'exactitude du résultat, mais on fait confiance au serveur Helios pour le secret. Il le destine aux élections où la pression sur les électeurs n'est pas un risque sérieux.
+
+\textbf{Open Vote Network} \cite{ovn}, publié en 2017, est un protocole de vote écrit dans un contrat Ethereum. Il se passe de toute autorité, pour le comptage comme pour le secret : le vote d'une personne ne peut être découvert que si toutes les autres s'entendent. En contrepartie, il vise de petits votes, comme ceux d'un conseil d'administration.
+
+\textbf{MACI} \cite{maci} est une infrastructure de vote sur Ethereum qui utilise des preuves ZK-SNARK. Elle cherche surtout à empêcher l'achat de votes. Un coordinateur compte les votes et prouve que son calcul est juste, donc il ne peut pas publier un faux résultat. Mais il peut déchiffrer les votes : le secret dépend de son honnêteté.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.4cm}L{2.2cm}YY}
+\toprule
+\textbf{Système} & \textbf{Support} & \textbf{Qui garantit le résultat ?} & \textbf{De qui dépend le secret ?} \\
+\midrule
+Helios & Serveur web & Des preuves que chacun peut vérifier & Du serveur \\
+Open Vote Network & Ethereum & Le contrat & De personne, sauf si tous les autres votants s'entendent \\
+MACI & Ethereum & Une preuve vérifiée par un contrat & D'un coordinateur \\
+\textbf{Votons} & Ethereum & Des preuves vérifiées par le contrat & De trois scrutateurs : il suffit qu'un seul soit honnête \\
+\bottomrule
+\end{tabularx}
+\caption{Comparaison de Votons avec les systèmes étudiés}
+\label{tab:etat}
+\end{table}
+
+Votons se place entre ces solutions. Comme Open Vote Network et MACI, il confie la vérification à un contrat Ethereum. Mais il vise des élections de plusieurs milliers d'électeurs, et il partage le pouvoir de déchiffrer entre trois personnes au lieu de le donner à une seule. En revanche, contrairement à MACI, il ne protège pas contre l'achat de votes. Nous revenons sur cette limite au chapitre~\ref{chap:limites}.
+
+\subsection{Objectifs}
+
+Notre objectif est de concevoir et de réaliser un système de vote complet, utilisable depuis un navigateur, qui tient trois engagements :
+
+\begin{enumerate}
+  \item \textbf{une personne, une voix :} seuls les inscrits votent, et une seule fois ;
+  \item \textbf{un vote secret :} seul le total est déchiffré, jamais un vote seul ;
+  \item \textbf{un résultat vérifiable :} chacun peut contrôler le comptage.
+\end{enumerate}
+
+Pour y arriver, nous nous sommes fixé des objectifs plus précis :
+
+\begin{itemize}
+  \item inscrire les électeurs sur la blockchain sous forme d'empreintes, sans jamais publier un numéro de carte d'identité ;
+  \item créer la preuve de vote dans le navigateur, pour que le secret de l'électeur ne quitte pas son appareil ;
+  \item permettre de voter sans wallet et sans ETH ;
+  \item compter les votes sans les ouvrir un par un ;
+  \item mener une élection complète sur un réseau public de test.
+\end{itemize}
+
+Le sujet demandait un système de vote. Nous avons choisi d'aller un peu plus loin et de construire une plateforme, qui peut accueillir plusieurs élections. C'est ce que présente la section suivante.
+
+\section{Présentation de Votons}
+
+\subsection{Une plateforme, pas une seule élection}
+
+Votons n'est pas écrit pour une élection précise. Le nom, les candidats, les dates et les officiels sont des informations que l'administrateur saisit sur le site. Une commune, une association ou une entreprise peut donc créer son élection sans modifier le code.
+
+Techniquement, un premier contrat, appelé \emph{ElectionFactory}, joue le rôle d'une fabrique. À chaque demande, il crée un nouveau contrat, réservé à cette élection. Chaque élection a donc sa propre liste d'inscrits, ses propres votes et son propre résultat. Ce qui se passe dans l'une n'a aucun effet sur les autres.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=4.2cm,minimum height=1.6cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[b,fill=nuit,text=white,text width=5cm,minimum height=1.2cm] (fac) at (5.3,2.7) {\textbf{ElectionFactory}\\\footnotesize crée les élections à la demande};
+\node[b] (a) at (0,0) {\textbf{Une commune}\\\footnotesize Élection du maire\\4 candidats};
+\node[b] (c) at (5.3,0) {\textbf{Une association}\\\footnotesize Élection du président\\2 candidats};
+\node[b] (d) at (10.6,0) {\textbf{Une entreprise}\\\footnotesize Élection d'un délégué\\6 candidats};
+\draw[f] (fac.south) -- (c.north);
+\draw[f] (fac.south) -- ++(0,-0.5) -| (a.north);
+\draw[f] (fac.south) -- ++(0,-0.5) -| (d.north);
+\end{tikzpicture}
+\caption{Une seule plateforme, plusieurs élections indépendantes (exemples)}
+\label{fig:factory}
+\end{figure}
+
+Les règles sont les mêmes pour toutes les élections :
+
+\begin{itemize}
+  \item un électeur choisit un seul candidat, ou le vote blanc ;
+  \item le vote est définitif ;
+  \item aucun résultat partiel n'est affiché pendant le vote, même pour l'administrateur ;
+  \item une élection accepte de 2 à 9 candidats, plus le vote blanc, et jusqu'à 8\,192 électeurs.
+\end{itemize}
+
+\subsection{Des pouvoirs séparés}
+
+La blockchain ne peut pas savoir seule qui a le droit de voter : une personne doit vérifier les cartes d'identité. Il reste donc des êtres humains dans le système, et chacun d'eux pourrait être tenté de tricher.
+
+Notre réponse est de ne donner tout le pouvoir à personne. Celui qui crée l'élection n'inscrit pas les électeurs. Celui qui les inscrit ne valide pas la liste. Et personne ne peut ouvrir le total seul. La figure~\ref{fig:pouvoirs} montre ce partage.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  r/.style={draw=nuit,fill=white,rounded corners=1.5mm,text width=4.1cm,minimum height=1.05cm,align=center,font=\small},
+  t/.style={font=\small\bfseries,text=nuit}]
+\foreach \x in {0,5.3,10.6} \fill[porcelaine,draw=ligne,rounded corners=2mm] (\x-2.45,-3.45) rectangle (\x+2.45,1.35);
+\node[t] at (0,0.95) {Préparer};
+\node[t] at (5.3,0.95) {Voter};
+\node[t] at (10.6,0.95) {Compter};
+\node[r] at (0,0) {\textbf{Administrateur}\\\footnotesize crée et fait avancer};
+\node[r] at (0,-1.35) {\textbf{Agent}\\\footnotesize inscrit les électeurs};
+\node[r] at (0,-2.7) {\textbf{3 responsables}\\\footnotesize valident, à 2 sur 3};
+\node[r] at (5.3,-0.65) {\textbf{Électeur}\\\footnotesize vote en secret};
+\node[r] at (5.3,-2.05) {\textbf{Relayeur}\\\footnotesize transmet et paie les frais};
+\node[r] at (10.6,-0.65) {\textbf{3 scrutateurs}\\\footnotesize ouvrent le total ensemble};
+\node[r] at (10.6,-2.05) {\textbf{Tout le monde}\\\footnotesize vérifie le comptage};
+\end{tikzpicture}
+\caption{Le partage des pouvoirs entre les acteurs d'une élection}
+\label{fig:pouvoirs}
+\end{figure}
+
+Cette séparation n'est pas une simple recommandation. Le contrat l'impose : à la création, il refuse une élection dans laquelle un même compte aurait deux rôles. Ensuite, il refuse toute action faite par un compte qui n'a pas le bon rôle.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.9cm}YY}
+\toprule
+\textbf{Acteur} & \textbf{Ce qu'il fait} & \textbf{Ce qu'il ne peut pas faire} \\
+\midrule
+Administrateur & Crée l'élection, ouvre et ferme les étapes & Inscrire un électeur, ou voir un vote \\
+Agent & Vérifie la carte d'identité et inscrit l'électeur & Voter à sa place, car il ne connaît pas son secret \\
+3 responsables & Valident la liste des inscrits, à 2 sur 3 & Modifier la liste \\
+Électeur & S'inscrit, vote, vérifie & Voter deux fois \\
+Relayeur & Transmet les votes et paie les frais & Lire ou modifier un vote \\
+3 scrutateurs & Ouvrent le total, tous les trois ensemble & Ouvrir le total à un ou à deux \\
+\bottomrule
+\end{tabularx}
+\caption{Les acteurs, leur rôle et leurs limites}
+\label{tab:acteurs}
+\end{table}
+
+\subsection{Déroulement d'une élection}
+
+Une élection passe toujours par les six mêmes étapes, dans le même ordre. Le contrat ne revient jamais en arrière, et refuse une action demandée à la mauvaise étape.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.3cm,
+  e/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,text width=2.2cm,inner sep=0.5mm,minimum height=1cm,font=\scriptsize\bfseries,align=center},
+  q/.style={font=\scriptsize,text width=2.35cm,align=center,anchor=north}]
+\node[e] (a) {1\\Création};
+\node[e,right=of a] (b) {2\\Inscriptions};
+\node[e,right=of b] (c) {3\\Validation};
+\node[e,right=of c] (d) {4\\Vote};
+\node[e,right=of d] (f) {5\\Dépouillement};
+\node[e,right=of f,fill=nuit,text=white] (g) {6\\Résultat};
+\foreach \u/\v in {a/b,b/c,c/d,d/f,f/g} \draw[-{Stealth[length=1.8mm]},thick,nuit] (\u) -- (\v);
+\node[q] at ([yshift=-1.5mm]a.south) {Administrateur et scrutateurs};
+\node[q] at ([yshift=-1.5mm]b.south) {Électeurs\\et agent};
+\node[q] at ([yshift=-1.5mm]c.south) {2 responsables\\sur 3};
+\node[q] at ([yshift=-1.5mm]d.south) {Électeurs\\et relayeur};
+\node[q] at ([yshift=-1.5mm]f.south) {3 scrutateurs};
+\node[q] at ([yshift=-1.5mm]g.south) {Tout le monde};
+\end{tikzpicture}
+\caption{Les six étapes d'une élection et les acteurs de chaque étape}
+\label{fig:etapes}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Création.} L'administrateur saisit le nom de l'élection, les candidats, les dates et les comptes des officiels. Chaque scrutateur crée ensuite sa part de la clé qui servira à chiffrer les votes. Les inscriptions ne peuvent pas ouvrir tant qu'il manque une part.
+  \item \textbf{Inscriptions.} L'agent vérifie la carte d'identité de chaque électeur et ajoute son empreinte à la liste. Quand l'administrateur ferme cette étape, la liste est figée : plus personne ne peut y ajouter un électeur.
+  \item \textbf{Validation.} Les responsables contrôlent la liste. Dès que deux d'entre eux l'ont validée, le contrat passe au vote. S'ils la refusent, l'élection s'arrête là et il faut en créer une nouvelle.
+  \item \textbf{Vote.} Entre les dates prévues, chaque inscrit peut voter une fois. Le contrat vérifie la preuve de chaque vote, puis ajoute le vote chiffré aux totaux.
+  \item \textbf{Dépouillement.} Chaque scrutateur donne sa part de déchiffrement, avec une preuve qu'elle est juste. Les trois parts réunies ouvrent le total, et seulement le total.
+  \item \textbf{Résultat.} Le contrat vérifie que les voix annoncées correspondent aux totaux, puis les publie. Il refuse un résultat faux.
+\end{enumerate}
+
+Une règle évite que l'élection dépende du bon vouloir de l'administrateur : une fois la date de fin passée, n'importe qui peut fermer le vote et lancer le dépouillement.
+
+\subsection{Parcours utilisateur}
+\label{sec:awa}
+
+Pour rendre le système concret, nous suivons une électrice fictive, \textbf{Awa}. Elle habite Tétouan et veut voter pour l'élection du maire. Nous la retrouverons dans la suite du rapport.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  e/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=4.1cm,minimum height=2cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[e] (a) at (0,0) {\textbf{1. Son secret}\\\footnotesize son navigateur le crée, avec un code d'inscription};
+\node[e] (b) at (5.4,0) {\textbf{2. L'agent}\\\footnotesize il vérifie sa carte, lit son code et l'inscrit};
+\node[e] (c) at (10.8,0) {\textbf{3. Le contrôle}\\\footnotesize elle vérifie qu'elle est bien sur la liste};
+\node[e] (d) at (10.8,-3) {\textbf{4. Le vote}\\\footnotesize son choix est chiffré, puis envoyé avec une preuve};
+\node[e] (g) at (5.4,-3) {\textbf{5. Le reçu}\\\footnotesize il prouve que son vote est enregistré};
+\node[e,fill=nuit,text=white] (h) at (0,-3) {\textbf{6. Le résultat}\\\footnotesize elle le consulte et peut refaire le comptage};
+\draw[f] (a) -- (b); \draw[f] (b) -- (c); \draw[f] (c) -- (d); \draw[f] (d) -- (g); \draw[f] (g) -- (h);
+\end{tikzpicture}
+\caption{Le parcours d'Awa, de l'inscription au résultat}
+\label{fig:awa}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Elle crée son secret.} Son navigateur tire un grand nombre au hasard et l'enregistre dans un fichier qu'elle garde. Il affiche aussi un code d'inscription, calculé à partir de ce secret. Le code ne permet pas de retrouver le secret.
+  \item \textbf{Elle passe chez l'agent} avec sa carte d'identité et son code. L'agent vérifie son identité, puis inscrit une empreinte calculée à partir du numéro de sa carte et de son code. Il ne voit jamais le secret.
+  \item \textbf{Elle vérifie son inscription.} Son navigateur refait le calcul et cherche son empreinte dans la liste publique.
+  \item \textbf{Elle vote pour Salma T.} Son navigateur chiffre ce choix et crée une preuve qui dit \og je suis inscrite et mon bulletin est correct \fg{}, sans dire qui elle est ni pour qui elle vote. Le relayeur transmet le tout au contrat et paie les frais.
+  \item \textbf{Elle reçoit un reçu,} qui est le numéro de la transaction. Il prouve que son vote est enregistré, sans dire pour qui.
+  \item \textbf{Elle consulte le résultat} une fois publié. Si elle le souhaite, son navigateur refait l'addition de tous les votes chiffrés et la compare au résultat.
+\end{enumerate}
+
+Si Awa essaie de voter une seconde fois, le contrat le refuse : son secret produit toujours le même jeton pour cette élection, et ce jeton a déjà été utilisé.
+
+À aucun moment Awa n'a besoin d'un wallet, d'ETH ou de connaissances en blockchain. Et aucun des autres acteurs ne peut relier son nom à son choix, comme le résume le tableau~\ref{tab:savoir}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{3cm}YY}
+\toprule
+\textbf{Qui} & \textbf{Ce qu'il sait} & \textbf{Ce qu'il ne sait pas} \\
+\midrule
+L'agent & Qu'Awa est inscrite & Si elle a voté, et pour qui \\
+Le relayeur & Qu'un vote chiffré est arrivé & Le nom de l'électeur et son choix \\
+Les scrutateurs & Le total des voix & Le choix de chaque électeur \\
+Tout le monde & Le nombre de votes et le résultat & Qui a voté pour qui \\
+\bottomrule
+\end{tabularx}
+\caption{Qui sait quoi pendant l'élection}
+\label{tab:savoir}
+\end{table}
+
+\section{Organisation du travail}
+
+\subsection{Méthode de travail}
+
+Le projet réunit trois domaines très différents : la cryptographie, les contrats intelligents et le développement web. Le risque était de construire trois parties qui marchent seules mais pas ensemble. Nous avons donc commencé par nous mettre d'accord, avant d'écrire la moindre ligne de code.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  e/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=2.75cm,minimum height=1.25cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[e] (a) at (0,0) {\textbf{Cadrage}\\\footnotesize besoin et rôles};
+\node[e] (b) at (3.9,0) {\textbf{Contrat d'interface}\\\footnotesize échanges fixés};
+\node[e] (c1) at (8,1.6) {\textbf{Circuits}};
+\node[e] (c2) at (8,0) {\textbf{Contrats}};
+\node[e] (c3) at (8,-1.6) {\textbf{Application et relayeur}};
+\node[e,fill=nuit,text=white] (d) at (12.2,0) {\textbf{Intégration}\\\footnotesize et tests complets};
+\draw[f] (a) -- (b);
+\foreach \n in {c1,c2,c3} { \draw[f] (b.east) -- (\n.west); \draw[f] (\n.east) -- (d.west); }
+\end{tikzpicture}
+\caption{Notre méthode : se mettre d'accord, avancer en parallèle, puis réunir}
+\label{fig:methode}
+\end{figure}
+
+\textbf{Un document de cadrage.} Il fixe le but du projet, le cas d'usage, les acteurs et le calendrier. Il nous a évité de découvrir en cours de route que nous n'avions pas compris la même chose.
+
+\textbf{Un contrat d'interface.} Ce document décrit tout ce que les parties s'échangent : l'ordre des données, les formules, les noms des fonctions et des erreurs. Grâce à lui, chaque partie a pu avancer sans attendre les autres. Le site a d'abord fonctionné avec de fausses données, et les contrats ont d'abord été testés avec un faux vérificateur de preuves. Ces éléments provisoires ont ensuite été remplacés par les vrais.
+
+\textbf{Une branche Git par domaine.} Le code est partagé sur GitHub. Chaque domaine avance sur sa propre branche, et la branche \texttt{main} reçoit seulement une version qui marche.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  p/.style={circle,fill=nuit,inner sep=1.9pt},
+  l/.style={thick,nuit}, n/.style={font=\small\ttfamily,anchor=east}]
+\foreach \y/\t in {0/main,-1/circuit,-2/blockchain,-3/application} \node[n] at (-0.3,\y) {\t};
+\draw[line width=1.6pt,violet] (0,0) -- (12,0);
+\foreach \x in {0,11,12} \node[p,fill=violet] at (\x,0) {};
+\draw[l] (0,0) .. controls (0.6,0) and (0.4,-1) .. (1.2,-1) -- (5,-1) .. controls (5.9,-1) and (5.6,-3) .. (6.6,-3);
+\draw[l] (0,0) .. controls (0.6,0) and (0.4,-2) .. (1.2,-2) -- (5,-2) .. controls (5.9,-2) and (5.6,-3) .. (6.6,-3);
+\draw[l] (0,0) .. controls (0.6,0) and (0.4,-3) .. (1.2,-3) -- (9.8,-3) .. controls (10.7,-3) and (10.2,0) .. (11,0);
+\foreach \x in {1.6,3,4.4} { \node[p] at (\x,-1) {}; \node[p] at (\x+0.2,-2) {}; }
+\foreach \x in {1.8,3.2,4.6,6.6,8,9.2} \node[p] at (\x,-3) {};
+\node[font=\footnotesize,anchor=north] at (7.9,-3.2) {intégration et tests};
+\node[font=\footnotesize,anchor=south] at (11.4,0.15) {version finale};
+\end{tikzpicture}
+\caption{Les branches Git du projet (schéma simplifié)}
+\label{fig:git}
+\end{figure}
+
+\textbf{Des règles communes.} Tout le monde utilise les mêmes versions des outils. Les tests d'une partie doivent réussir avant qu'elle rejoigne \texttt{main}. Aucun secret ni aucune vraie identité ne va sur GitHub.
+
+\subsection{Planning}
+
+Le projet a commencé le 17 décembre 2026, pour un rendu avant le 25. Le temps étant court, nous avons mené plusieurs tâches en même temps, comme le montre le diagramme de Gantt de la figure~\ref{fig:gantt}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.72cm,y=0.68cm]
+\foreach \j [count=\i from 0] in {17,18,19,20,21,22,23,24,25,26,27,28,29,30,31} {
+  \draw[ligne] (\i,0.1) -- (\i,-10.1);
+  \node[font=\scriptsize] at (\i+0.5,0.45) {\j};
+}
+\draw[ligne] (15,0.1) -- (15,-10.1);
+\node[font=\small\bfseries,text=nuit] at (7.5,1.15) {Décembre 2026};
+\newcommand{\tache}[5]{\node[font=\small,anchor=east] at (-0.2,-#1+0.5) {#2};
+  \fill[#5,rounded corners=1mm] (#3-17+0.06,-#1+0.2) rectangle (#4-17+0.94,-#1+0.8);}
+\tache{1}{Cadrage et interface}{17}{18}{nuit}
+\tache{2}{Circuits et preuves}{18}{21}{nuit}
+\tache{3}{Contrats}{19}{21}{nuit}
+\tache{4}{Application et relayeur}{19}{22}{nuit}
+\tache{5}{Intégration des parties}{20}{22}{nuit}
+\tache{6}{Cérémonie des clés}{21}{21}{nuit}
+\tache{7}{Tests complets}{20}{22}{nuit}
+\tache{8}{Mise en ligne}{21}{22}{nuit}
+\tache{9}{Rapport}{19}{24}{nuit}
+\tache{10}{Présentation}{25}{31}{nuit!35}
+\foreach \x/\n in {20/1,21/2,22/3} {
+  \draw[violet,dashed,thick] (\x-17+0.97,0.1) -- (\x-17+0.97,-10.1);
+  \node[fill=violet,text=white,font=\scriptsize\bfseries,rounded corners=0.8mm,inner sep=2pt] at (\x-17+0.97,-10.45) {J\n};
+}
+\end{tikzpicture}
+\caption{Diagramme de Gantt du projet. J1, J2 et J3 sont les trois jalons ; la présentation, en clair, est à venir}
+\label{fig:gantt}
+\end{figure}
+
+Trois jalons nous ont permis de vérifier que les parties fonctionnaient ensemble. Un jalon n'était atteint que lorsqu'un essai le prouvait.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{1.4cm}L{2.3cm}Y}
+\toprule
+\textbf{Jalon} & \textbf{Atteint le} & \textbf{Ce qui devait fonctionner} \\
+\midrule
+J1 & 20 décembre & Le contrat accepte une vraie preuve et refuse une fausse \\
+J2 & 21 décembre & Un vote complet passe depuis le site, avec les vrais contrats \\
+J3 & 22 décembre & Une élection complète avec 3 scrutateurs : double vote refusé et résultat juste \\
+\bottomrule
+\end{tabularx}
+\caption{Les trois jalons du projet}
+\label{tab:jalons}
+\end{table}
+
+Le premier jalon était le plus important. Tant que le contrat n'acceptait pas une vraie preuve, rien ne garantissait que les circuits, les contrats et le site parlaient la même langue. Nous l'avons donc placé le plus tôt possible.
+
+% =====================================================================
+\chapter{Choix techniques et conception}
+% =====================================================================
+
+Ce chapitre explique comment Votons est construit. Il part de la vue d'ensemble, présente nos choix, puis détaille chaque partie : la cryptographie, les contrats, l'application web et le relayeur. Il se termine par la mise en ligne.
+
+\section{Architecture globale du système}
+
+Votons repose sur trois éléments : un site web, un relayeur et des contrats sur la blockchain Ethereum. La figure~\ref{fig:archi} montre qui utilise quoi.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=white,rounded corners=1.5mm,text width=3.3cm,minimum height=1.05cm,align=center,font=\small},
+  zone/.style={fill=porcelaine,draw=ligne,rounded corners=2mm},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit},
+  t/.style={font=\scriptsize,align=center},
+  h/.style={font=\small\bfseries}]
+\fill[zone] (-2,-4.6) rectangle (2,1.6);
+\fill[zone] (3.6,-4.6) rectangle (7.6,1.6);
+\fill[zone] (9.9,-4.6) rectangle (13.9,1.6);
+\node[h] at (0,1.2) {Les acteurs};
+\node[h] at (5.6,1.2) {Le site et le relayeur};
+\node[h] at (11.9,1.2) {La blockchain};
+\node[b] (o) at (0,0.1) {\textbf{Officiels}\\\footnotesize avec MetaMask};
+\node[b] (e) at (0,-1.85) {\textbf{Électeur}\\\footnotesize sans wallet};
+\node[b] (p) at (0,-3.8) {\textbf{Tout le monde}\\\footnotesize pour vérifier};
+\node[b] (po) at (5.6,0.1) {\textbf{Pages des officiels}};
+\node[b] (pv) at (5.6,-1.2) {\textbf{Page de vote}\\\footnotesize chiffre et prouve};
+\node[b] (r) at (5.6,-2.6) {\textbf{Relayeur}\\\footnotesize paie les frais};
+\node[b] (pr) at (5.6,-3.95) {\textbf{Page de résultat}};
+\node[b,fill=nuit,text=white] (fa) at (11.9,0.1) {\textbf{ElectionFactory}\\\footnotesize crée les élections};
+\node[b,fill=nuit,text=white] (el) at (11.9,-1.95) {\textbf{Election}\\\footnotesize règles, liste, totaux};
+\node[b] (ve) at (11.9,-3.8) {\textbf{2 vérificateurs}\\\footnotesize contrôlent les preuves};
+\draw[f] (o) -- (po); \draw[f] (e.east) -- (pv.west); \draw[f] (p.east) -- (pr.west);
+\draw[f] (pv) -- (r);
+\draw[f] (po.east) -- node[t,above] {actions\\signées} (fa.west);
+\draw[f] (r.east) -- node[t,above,sloped] {vote et preuve} (el.west);
+\draw[f] (el.south west) ++(0,0.1) -- node[t,below,sloped] {lecture gratuite} (pr.east);
+\draw[f] (fa) -- (el); \draw[f] (el) -- (ve);
+\end{tikzpicture}
+\caption{L'architecture globale de Votons}
+\label{fig:archi}
+\end{figure}
+
+Trois principes guident cette architecture :
+
+\begin{itemize}
+  \item \textbf{La blockchain décide.} Les règles sont dans le contrat. Le site et le relayeur ne font que préparer et transmettre : même s'ils étaient modifiés, le contrat refuserait une action interdite.
+  \item \textbf{Les secrets restent chez leur propriétaire.} Le chiffrement et la preuve sont faits dans le navigateur de l'électeur. Aucun serveur ne reçoit son secret ni son choix.
+  \item \textbf{Il n'y a pas de base de données.} Tout ce qui doit être conservé est sur la blockchain, où chacun peut le relire.
+\end{itemize}
+
+\section{Les parties du système}
+
+Le système compte quatre parties. Les circuits n'apparaissent pas dans la figure~\ref{fig:archi}, car ils travaillent dans l'ombre : ils définissent ce qu'une preuve doit démontrer.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.7cm}YL{3.6cm}}
+\toprule
+\textbf{Partie} & \textbf{Son rôle} & \textbf{Où elle s'exécute} \\
+\midrule
+Circuits & Décrivent les règles d'un vote correct et d'un déchiffrement honnête & Dans le navigateur, pour créer une preuve \\
+Contrats & Font respecter les règles, gardent la liste, les votes chiffrés et le résultat & Sur la blockchain \\
+Application web & Donne une page à chaque acteur, chiffre les votes et crée les preuves & Dans le navigateur \\
+Relayeur & Transmet les votes et paie les frais & Sur un serveur \\
+\bottomrule
+\end{tabularx}
+\caption{Les quatre parties du système}
+\label{tab:parties}
+\end{table}
+
+Ces parties échangent peu de données. C'est un choix : moins il y a d'échanges, plus il est facile de vérifier qu'aucun secret ne circule. Le tableau~\ref{tab:public} sépare ce que tout le monde peut lire de ce qui ne quitte jamais son propriétaire.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{YY}
+\toprule
+\textbf{Public, sur la blockchain} & \textbf{Privé, jamais publié} \\
+\midrule
+Les empreintes des inscrits et leur nombre & Le numéro de CNIE \\
+Les votes chiffrés et les totaux chiffrés & Le choix de l'électeur \\
+Le jeton qui empêche le double vote & Le secret de l'électeur \\
+Les clés publiques des scrutateurs & Les clés secrètes des scrutateurs \\
+Le résultat final & Le lien entre un électeur et son vote \\
+\bottomrule
+\end{tabularx}
+\caption{Ce qui est public et ce qui reste privé}
+\label{tab:public}
+\end{table}
+
+\section{Choix techniques}
+
+Cette section présente les grands choix du système. Les outils propres à l'application sont décrits dans la section~\ref{sec:technos}. Pour chaque besoin, nous avons comparé plusieurs solutions.
+
+\textbf{Une blockchain publique plutôt qu'un serveur.} Avec un serveur, l'organisateur pourrait modifier les votes sans que personne le voie. Sur Ethereum, le programme et les données sont publics, et un contrat déployé ne change plus.
+
+\textbf{Une preuve plutôt qu'une signature.} La façon la plus simple de prouver qu'on est inscrit serait de signer son vote. Mais une signature désigne son auteur. Avec un \emph{arbre de Merkle}, la liste des inscrits est résumée en une seule empreinte, la racine. L'électeur prouve que son empreinte mène à cette racine, sans dire laquelle est la sienne. Avec 13 niveaux, l'arbre accueille 8\,192 électeurs, et une preuve n'a besoin que de 13 empreintes.
+
+\textbf{Un jeton plutôt qu'une liste de votants.} Pour empêcher le double vote, on pourrait cocher les noms de ceux qui ont voté, mais tout le monde saurait alors qui s'est abstenu. Nous utilisons un \emph{nullifier} : un jeton calculé à partir du secret et du numéro de l'élection. Le même électeur produit toujours le même jeton, mais ce jeton ne permet pas de retrouver l'électeur.
+
+\textbf{Un chiffrement qui s'additionne.} Une autre solution serait que chacun publie son vote scellé, puis revienne l'ouvrir à la fin. Mais il faudrait que tous les électeurs reviennent, et chaque vote finirait par être visible. Avec le chiffrement \emph{ElGamal}, le contrat additionne les votes sans les ouvrir. L'électeur vote une seule fois, et seul le total est déchiffré.
+
+\textbf{Une clé partagée en trois.} Si une seule personne avait la clé, elle pourrait ouvrir chaque vote. La clé est donc formée de trois morceaux, un par scrutateur. Il faut les trois pour ouvrir le total.
+
+\textbf{Des preuves Groth16.} Il existe plusieurs familles de preuves ZK-SNARK. Nous avons choisi Groth16 \cite{groth}, car ses preuves sont très courtes, trois éléments quel que soit le circuit, et peu coûteuses à vérifier dans un contrat. Son défaut est de demander une préparation des clés propre à chaque circuit. Nous l'avons faite à trois : il suffit qu'un seul des participants ait été honnête pour que ces clés soient sûres.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{4.1cm}L{3.7cm}Y}
+\toprule
+\textbf{Besoin} & \textbf{Choix} & \textbf{Solution écartée, et pourquoi} \\
+\midrule
+Rendre les règles publiques & Contrat Ethereum & Un serveur : il faut croire l'organisateur \\
+Prouver son inscription sans se nommer & Arbre de Merkle et preuve ZK & Une signature : elle désigne l'électeur \\
+Empêcher le double vote & Nullifier & Une liste de votants : elle montre qui s'abstient \\
+Compter sans ouvrir les votes & ElGamal & Un vote ouvert à la fin : il faut revenir, et chaque vote devient visible \\
+Ne dépendre de personne pour le secret & Clé partagée en trois & Une seule clé : son détenteur peut tout lire \\
+Vérifier une preuve à faible coût & Groth16 & Des preuves sans préparation propre au circuit : plus longues, plus chères à vérifier \\
+Cacher l'adresse de l'électeur & Relayeur & Un envoi direct : l'adresse serait à côté du vote \\
+\bottomrule
+\end{tabularx}
+\caption{Les choix techniques et les solutions écartées}
+\label{tab:choix}
+\end{table}
+
+\section{Conception cryptographique et preuves}
+\label{sec:crypto}
+
+La blockchain seule ne suffit pas pour voter en secret. Elle est publique : un vote écrit en clair serait lu par tous. Et si le vote est chiffré, le contrat ne peut plus voir s'il est correct. Un électeur pourrait alors se donner 100 voix sans que personne le remarque.
+
+Nous avons donc besoin de deux briques qui se complètent :
+
+\begin{itemize}
+  \item \textbf{le chiffrement ElGamal} cache le vote, tout en permettant de l'additionner aux autres ;
+  \item \textbf{la preuve ZK-SNARK} montre que le vote caché est correct, sans l'ouvrir.
+\end{itemize}
+
+\subsection{Le principe d'une preuve ZK-SNARK}
+
+Une preuve à divulgation nulle de connaissance permet de convaincre quelqu'un qu'une affirmation est vraie, sans lui montrer pourquoi. Ici, l'affirmation est : \og je suis inscrit, je n'ai rempli qu'une case et je l'ai bien chiffrée \fg{}.
+
+Les règles sont écrites dans un \emph{circuit}, avec le langage Circom. Circom les traduit en milliers de petites équations, appelées contraintes. Une preuve n'existe que si toutes les équations sont justes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=3.4cm,minimum height=1.35cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}, m/.style={font=\footnotesize,align=center}]
+\node[b] (c) at (0,0) {\textbf{Circuit}\\\footnotesize les règles};
+\node[b] (k) at (0,-2.4) {\textbf{Préparation}\\\footnotesize crée deux clés};
+\node[b] (p) at (6,0) {\textbf{Navigateur}\\\footnotesize crée la preuve};
+\node[b,fill=nuit,text=white] (v) at (12,0) {\textbf{Vérificateur}\\\footnotesize contrat Solidity};
+\node[m] (s) at (6,1.75) {données privées\\et données publiques};
+\draw[f] (c) -- (k);
+\draw[f] (s) -- (p);
+\draw[f] (p) -- node[m,above] {preuve et} node[m,below] {données\\publiques} (v);
+\draw[f] (k.east) -- node[m,above] {clé de preuve} (k.east -| p.south) -- (p.south);
+\draw[f] ($(k.east)+(0,-0.45)$) -- node[m,below,pos=0.8] {clé de vérification} ($(v.south |- k.east)+(0,-0.45)$) -- (v.south);
+\end{tikzpicture}
+\caption{De la règle à la preuve : les données privées ne quittent jamais le navigateur}
+\label{fig:zk}
+\end{figure}
+
+Nous utilisons le système Groth16 \cite{groth}, avec l'outil snarkjs. Sa preuve ne contient que trois éléments, même pour un circuit très grand. L'outil génère aussi le contrat Solidity qui la vérifie.
+
+\subsection{L'empreinte de l'électeur et son jeton}
+
+Tous les calculs d'empreinte utilisent la fonction de hachage \emph{Poseidon} \cite{poseidon}. Elle a été conçue pour les preuves ZK : dans un circuit, elle demande bien moins de contraintes que SHA-256 ou Keccak.
+
+Le secret $s$ de l'électeur est un nombre au hasard de 31 octets. Il sert deux fois, comme le montre la figure~\ref{fig:empreintes} : pour s'inscrire, puis pour voter.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,text width=2.7cm,minimum height=1.05cm,align=center,font=\small},
+  p/.style={b,fill=white,draw=rouge},
+  n/.style={b,fill=nuit,text=white},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[p] (c) at (0,0) {\textbf{CNIE}\\\footnotesize privée};
+\node[p] (s) at (0,-1.7) {\textbf{Secret} $s$\\\footnotesize privé};
+\node[b,fill=white] (i) at (0,-3.4) {\textbf{Numéro}\\\footnotesize de l'élection};
+\node[b] (h) at (4.4,0) {$h=\text{Poseidon}$\\\footnotesize de la CNIE};
+\node[b] (e) at (4.4,-1.7) {$e=\text{Poseidon}(s)$\\\footnotesize code d'inscription};
+\node[n] (l) at (8.8,-0.85) {\textbf{Empreinte} $f$\\\footnotesize $\text{Poseidon}(h,e)$};
+\node[n] (nn) at (8.8,-3.4) {\textbf{Jeton} $n$\\\footnotesize $\text{Poseidon}(s,id)$};
+\node[b] (a) at (13,-0.85) {\textbf{Liste}\\\footnotesize arbre de Merkle};
+\node[b] (d) at (13,-3.4) {\textbf{Refus}\\\footnotesize du double vote};
+\draw[f] (c) -- (h); \draw[f] (s) -- (e);
+\draw[f] (h.east) -- (l.west); \draw[f] (e.east) -- (l.west);
+\draw[f] (l) -- (a); \draw[f] (i) -- (nn); \draw[f] (nn) -- (d);
+\draw[f] (s.south east) -- (nn.north west);
+\end{tikzpicture}
+\caption{Du secret à l'empreinte et au jeton. Les données en rouge restent privées}
+\label{fig:empreintes}
+\end{figure}
+
+L'empreinte et le jeton viennent du même secret, mais rien ne permet de le voir de l'extérieur : il faudrait connaître $s$. Le numéro de l'élection entre dans le calcul du jeton. Un même secret donnerait donc un autre jeton dans une autre élection, et une preuve faite pour une élection ne sert pas dans une autre.
+
+L'\textbf{arbre de Merkle} résume toutes les empreintes en une seule valeur, la racine. On calcule l'empreinte de deux voisines, puis celle du résultat avec son voisin, et ainsi de suite jusqu'en haut. La figure~\ref{fig:merkle} montre un petit exemple de 8 places. Le nôtre a 13 niveaux.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  n/.style={draw=ligne,fill=porcelaine,circle,minimum size=0.7cm,inner sep=0pt,font=\footnotesize},
+  c/.style={n,draw=nuit,fill=nuit,text=white}, v/.style={n,draw=violet,line width=1.2pt,fill=white},
+  l/.style={ligne,line width=0.9pt}, k/.style={nuit,line width=1.3pt}]
+\foreach \i in {0,...,7} \coordinate (f\i) at (1.6*\i,0);
+\foreach \i in {0,...,3} \coordinate (g\i) at (0.8+3.2*\i,1.2);
+\foreach \i in {0,1} \coordinate (h\i) at (2.4+6.4*\i,2.4);
+\coordinate (r) at (5.6,3.6);
+\foreach \a/\b in {f0/g0,f1/g0,f3/g1,f4/g2,f5/g2,f6/g3,f7/g3,g0/h0,g2/h1,g3/h1,h1/r} \draw[l] (\a) -- (\b);
+\draw[k] (f2) -- (g1) -- (h0) -- (r);
+\foreach \i in {0,1,4,5,6,7} \node[n] at (f\i) {};
+\foreach \i in {2,3} \node[n] at (g\i) {};
+\node[c] at (f2) {$f$}; \node[c] at (g1) {}; \node[c] at (h0) {}; \node[c] at (r) {};
+\node[v] at (f3) {1}; \node[v] at (g0) {2}; \node[v] at (h1) {3};
+\node[font=\small,anchor=west] at (6.1,3.6) {racine, connue du contrat};
+\node[font=\small] at (3.2,-0.65) {électeur};
+\end{tikzpicture}
+\caption{Pour prouver sa place, l'électeur n'a besoin que des voisins 1, 2 et 3 sur son chemin}
+\label{fig:merkle}
+\end{figure}
+
+\subsection{Le chiffrement qui s'additionne}
+
+Un bulletin a toujours 10 cases. La case choisie vaut 1 et les autres 0. Chaque case est chiffrée séparément, avec la clé publique $PK$ de l'élection et un nombre au hasard $r_i$ :
+\[
+A_i = r_i \cdot G \qquad\qquad B_i = v_i \cdot G + r_i \cdot PK \qquad\qquad v_i \in \{0,1\}
+\]
+
+$G$ est un point fixe d'une courbe elliptique appelée \emph{Baby Jubjub} \cite{babyjubjub}, choisie parce que ses calculs coûtent peu dans un circuit. Multiplier un point par un nombre est facile, mais retrouver ce nombre à partir du résultat est considéré comme infaisable : c'est ce qui protège le vote.
+
+\textbf{Deux votes identiques ne se ressemblent pas,} car $r_i$ change à chaque fois. En regardant deux votes chiffrés, on ne peut pas savoir s'ils désignent le même candidat.
+
+\textbf{Les votes s'additionnent sans être ouverts.} Si l'on additionne deux cases chiffrées, on obtient le chiffrement de leur somme :
+\[
+\sum B_i = \underbrace{(\text{nombre de voix}) \cdot G}_{\text{ce que l'on cherche}} \; + \; \underbrace{(\text{somme des } r_i) \cdot PK}_{\text{le masque à retirer}}
+\]
+
+Le tableau~\ref{tab:addition} donne un exemple avec trois électeurs. Le contrat ne voit que la version chiffrée de chaque ligne, mais il obtient bien le total de la dernière.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+ & \textbf{Yassine A.} & \textbf{Salma T.} & \textbf{Vote blanc} \\
+\midrule
+Vote d'Awa & 0 & 1 & 0 \\
+Vote 2 & 1 & 0 & 0 \\
+Vote 3 & 0 & 1 & 0 \\
+\midrule
+\textbf{Total ouvert à la fin} & \textbf{1} & \textbf{2} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\caption{L'addition de trois votes, case par case}
+\label{tab:addition}
+\end{table}
+
+\subsection{Le circuit de vote}
+
+C'est le cœur du système : il permet au contrat d'accepter un vote qu'il ne peut pas lire. Il reçoit deux sortes de données.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.2cm}L{5.4cm}Y}
+\toprule
+\textbf{Type} & \textbf{Donnée} & \textbf{À quoi elle sert} \\
+\midrule
+Publique & Racine de l'arbre & Désigne la liste des inscrits \\
+Publique & Numéro de l'élection, nombre de cases & Lient la preuve à cette élection \\
+Publique & Jeton (nullifier) & Empêche le double vote \\
+Publique & Clé publique de l'élection & Contrôle le chiffrement \\
+Publique & Les 10 cases chiffrées & Le vote lui-même \\
+\midrule
+Privée & CNIE et secret & Retrouvent l'empreinte de l'électeur \\
+Privée & Chemin dans l'arbre & Relie cette empreinte à la racine \\
+Privée & Choix et nombres au hasard & Refont le chiffrement \\
+\bottomrule
+\end{tabularx}
+\caption{Les données du circuit de vote : 46 nombres publics et 48 privés}
+\label{tab:circuitvote}
+\end{table}
+
+La preuve garantit quatre choses au contrat :
+
+\begin{enumerate}
+  \item \textbf{l'électeur est inscrit} : sa CNIE et son secret donnent une empreinte qui mène à la racine ;
+  \item \textbf{le jeton est le bon} : il est calculé avec ce secret et cette élection ;
+  \item \textbf{le bulletin est correct} : chaque case vaut 0 ou 1, leur somme vaut exactement 1, et aucune case inutilisée n'est remplie ;
+  \item \textbf{le chiffrement est honnête} : les 10 cases sont chiffrées avec la clé de l'élection.
+\end{enumerate}
+
+Le contrat fournit lui-même la racine, le numéro de l'élection, le nombre de cases et la clé publique. Celui qui envoie le vote ne peut donc pas les remplacer par des valeurs qui l'arrangent.
+
+\capture{compilation_vote}{0.82}{La taille du circuit de vote, donnée par snarkjs : 72\,483 contraintes, 46 données publiques et 48 privées}
+
+L'essentiel de ces contraintes vient du chiffrement, car chaque case demande deux multiplications sur la courbe. Deux choix ont marqué ce circuit :
+
+\begin{itemize}
+  \item \textbf{Toujours 10 cases.} Un seul circuit, et donc une seule préparation des clés, suffit pour toutes les élections de 2 à 9 candidats. Les cases inutilisées sont forcées à 0, mais elles sont chiffrées comme les autres.
+  \item \textbf{Un calcul plus court.} Au lieu d'une vraie multiplication pour $v_i \cdot G$, le circuit choisit entre deux points connus. Ce raccourci n'est juste que si $v_i$ vaut 0 ou 1. La règle qui l'impose est donc indispensable, et nos tests le confirment (section~\ref{sec:testcircuits}).
+\end{itemize}
+
+\subsection{La clé partagée et le circuit de déchiffrement}
+
+Chaque scrutateur $k$ tire un secret $sk_k$ et publie $PK_k = sk_k \cdot G$. La clé publique de l'élection est la somme des trois. À la fin du vote, chacun calcule sa part $D_k$ à partir du total chiffré :
+\[
+PK = PK_1 + PK_2 + PK_3 \qquad\qquad D_k = sk_k \cdot \sum A_i
+\]
+
+Les trois parts réunies forment exactement le masque. Il suffit de les retirer :
+\[
+\sum B_i - D_1 - D_2 - D_3 = t \cdot G \qquad\text{où } t \text{ est le nombre de voix}
+\]
+
+Avec deux parts seulement, il reste un masque inconnu et le total est illisible. Avec les trois, on trouve $t$ en essayant 0, 1, 2, etc., ce qui est rapide puisqu'il y a au plus 8\,192 voix.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,text width=2.5cm,minimum height=1cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[b] (t) at (0,0) {\textbf{Total chiffré}\\\footnotesize sur le contrat};
+\foreach \k/\y in {1/1.4,2/0,3/-1.4} {
+  \node[b] (s\k) at (4.4,\y) {\textbf{Scrutateur \k}\\\footnotesize part et preuve};
+  \draw[f] (t.east) -- (s\k.west);}
+\node[b,text width=2.7cm] (c) at (8.9,0) {\textbf{Contrat}\\\footnotesize vérifie chaque preuve, retire les 3 parts};
+\node[b,fill=nuit,text=white] (r) at (13,0) {\textbf{Résultat}\\\footnotesize voix par candidat};
+\foreach \k in {1,2,3} \draw[f] (s\k.east) -- (c.west);
+\draw[f] (c) -- (r);
+\end{tikzpicture}
+\caption{L'ouverture du total par les trois scrutateurs}
+\label{fig:dechiffrement}
+\end{figure}
+
+Un scrutateur pourrait donner une fausse part pour bloquer ou fausser le résultat. Le \textbf{circuit de déchiffrement} l'en empêche : il prouve que la part a été calculée avec le secret qui correspond à la clé publiée. Une seule preuve couvre les 10 cases.
+
+\capture{compilation_dechiffrement}{0.52}{La compilation du circuit de déchiffrement : 26\,799 + 225, soit 27\,024 contraintes}
+
+\textbf{Un cas particulier.} Le total d'une case inutilisée est le point neutre de la courbe, l'équivalent du zéro, que l'outil de multiplication de Circom ne sait pas traiter. Le circuit reconnaît ce cas et impose une part neutre. Une élection sans aucun vote peut ainsi être dépouillée normalement.
+
+\begin{encadre}{Une faille corrigée : le dernier scrutateur}
+Dans notre première version, un scrutateur publiait sa clé sans rien prouver. Le dernier à publier pouvait alors attendre les clés des deux autres et fabriquer la sienne pour que la somme donne une clé connue de lui seul. Il aurait pu lire chaque vote.
+
+Chaque scrutateur doit maintenant prouver qu'il connaît le secret de sa clé avant qu'elle soit acceptée. Nous n'avons pas eu besoin d'un nouveau circuit : celui du déchiffrement sert aussi à cela.
+\end{encadre}
+
+\subsection{La préparation des clés}
+\label{sec:ceremonie}
+
+Groth16 demande de créer deux clés pour chaque circuit. Cette étape utilise du hasard qui doit ensuite disparaître : celui qui le garderait pourrait fabriquer de fausses preuves acceptées par le contrat. La solution est de faire participer plusieurs personnes. Chacune ajoute son propre hasard, et \textbf{il suffit qu'une seule l'ait oublié pour que les clés soient sûres}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,text width=2.15cm,minimum height=1.5cm,align=center,font=\footnotesize},
+  f/.style={-{Stealth[length=2mm]},thick,nuit}]
+\node[b] (a) at (0,0) {\textbf{Phase 1}\\base publique commune};
+\node[b] (z) at (2.95,0) {\textbf{Phase 2}\\clé initiale du circuit};
+\node[b] (u) at (5.9,0) {\textbf{Membre 1}\\ajoute son hasard};
+\node[b] (d) at (8.85,0) {\textbf{Membre 2}\\ajoute son hasard};
+\node[b] (t) at (11.8,0) {\textbf{Membre 3}\\ajoute son hasard};
+\node[b,fill=nuit,text=white,text width=11.9cm,minimum height=0.9cm] (v) at (5.9,-2) {\textbf{Vérification} de toute la chaîne, puis création des deux contrats vérificateurs};
+\draw[f] (a) -- (z); \draw[f] (z) -- (u); \draw[f] (u) -- (d); \draw[f] (d) -- (t);
+\draw[f] (t.south) -- (t.south |- v.north);
+\end{tikzpicture}
+\caption{La préparation des clés, faite pour chacun des deux circuits}
+\label{fig:ceremonie}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{La phase 1} ne dépend pas du circuit. Nous avons d'abord essayé de la faire nous-mêmes, puis nous avons retenu le fichier public de la cérémonie \emph{Perpetual Powers of Tau} \cite{ppot}. De nombreuses personnes extérieures au projet y ont contribué, ce qui est plus sûr que trois étudiants. Il accepte jusqu'à $2^{17}$, soit 131\,072 contraintes, assez pour nos deux circuits.
+  \item \textbf{La phase 2} est propre à chaque circuit. Après une première contribution d'essai, chacun des trois membres a ajouté la sienne sur son ordinateur, avec un hasard tiré par la machine et jamais enregistré.
+  \item \textbf{La vérification} refait toute la chaîne depuis le circuit et le fichier public. Elle contrôle aussi que les deux contrats vérificateurs viennent bien de ces clés. Chaque contribution laisse une empreinte, donnée en annexe~\ref{chap:ceremonie}.
+\end{itemize}
+
+\section{Conception des contrats intelligents}
+\label{sec:contrats}
+
+Les règles du vote sont appliquées par des \emph{contrats intelligents} : des programmes publics, exécutés par la blockchain, que personne ne peut modifier une fois déployés. Cette section montre comment ils sont organisés et ce qu'ils gardent en mémoire. Elle détaille ensuite les trois fonctions dont dépend la sécurité du scrutin.
+
+Nos contrats sont écrits en Solidity 0.8.28. L'outil Hardhat \cite{hardhat} sert à les compiler, à les tester et à les déployer. Le même code tourne sur trois réseaux : un réseau de test recréé à chaque essai, un nœud local auquel on branche le site, puis Sepolia.
+
+\subsection{Un point d'entrée unique}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,text width=3.2cm,minimum height=1.05cm,align=center,font=\small},
+  ext/.style={b,fill=white,draw=ardoise,dashed},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}, m/.style={font=\footnotesize}]
+\node[b] (fa) at (0,2.1) {\textbf{ElectionFactory}\\\footnotesize crée les élections};
+\node[b,fill=nuit,text=white] (el) at (0,0) {\textbf{Election}\\\footnotesize une par scrutin};
+\node[ext] (vv) at (-5.6,0.85) {\textbf{VoteVerifier}\\\footnotesize preuve d'un vote};
+\node[ext] (dv) at (-5.6,-0.85) {\textbf{DecryptVerifier}\\\footnotesize preuve d'une clé, d'une part};
+\node[b] (am) at (5.6,0.85) {\textbf{ArbreMerkle}\\\footnotesize liste des inscrits};
+\node[b] (bj) at (5.6,-0.85) {\textbf{BabyJub}\\\footnotesize addition des votes};
+\node[ext] (po) at (5.6,2.55) {\textbf{PoseidonT3}\\\footnotesize fonction de hachage};
+\draw[f] (fa) -- node[m,right] {déploie} (el);
+\draw[f] (el.west) -- ++(-0.9,0) |- (vv.east); \draw[f] (el.west) -- ++(-0.9,0) |- (dv.east);
+\draw[f] (el.east) -- ++(0.9,0) |- (am.west); \draw[f] (el.east) -- ++(0.9,0) |- (bj.west);
+\draw[f] (am) -- (po);
+\end{tikzpicture}
+\caption{Les contrats de Votons. En pointillés, le code produit par les circuits ou venu d'une bibliothèque externe}
+\label{fig:contrats}
+\end{figure}
+
+Le site n'a besoin de connaître qu'une seule adresse, celle d'\textbf{ElectionFactory}. Pour chaque scrutin, ce contrat déploie une nouvelle \textbf{Election}, lui donne un numéro et l'ajoute à sa liste. Chaque élection a sa propre mémoire : un problème dans l'une n'a aucun effet sur les autres.
+
+Les adresses des deux vérificateurs sont fixées au déploiement de la Factory. Un administrateur malhonnête ne peut donc pas les remplacer par des vérificateurs qui accepteraient de fausses preuves. La Factory permet aussi au site et au relayeur d'écarter une élection qu'elle n'a pas créée.
+
+Un contrat déployé est définitif. C'est une garantie pour l'électeur : les règles ne changeront pas en cours de vote. En échange, une erreur ne peut pas être corrigée sur place. Il faudrait déployer une nouvelle Factory, et les élections déjà créées garderaient l'ancien programme.
+
+\subsection{Les étapes et les droits}
+
+Le contrat garde en mémoire l'étape en cours, et cette étape ne peut qu'avancer. Une liste fermée ne reçoit donc plus d'inscrit, et un vote fermé ne se rouvre pas. Avant toute action, chaque fonction du tableau~\ref{tab:fonctions} vérifie que l'étape est la bonne et que le compte a le bon rôle.
+
+Chaque refus renvoie une erreur qui a un nom, comme \texttt{DoubleVote} ou \texttt{VoteFerme}. C'est moins cher qu'un message écrit, et le site peut la traduire en une phrase claire. Dès la création, le contrat contrôle aussi les paramètres : un candidat en double, une date de fin déjà passée ou un compte avec deux rôles sont refusés.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{3.5cm}L{2.2cm}L{3.9cm}Y}
+\toprule
+\textbf{Fonction} & \textbf{Étape} & \textbf{Qui peut l'appeler} & \textbf{Ce qu'elle refuse aussi} \\
+\midrule
+\texttt{publierCle} & Création & Un scrutateur & Une seconde clé, une clé sans preuve \\
+\texttt{ouvrirInscriptions} & Création & L'administrateur & S'il manque une clé \\
+\texttt{inscrire},\newline \texttt{inscrirePlusieurs} & Inscriptions & L'agent & Un doublon, une liste pleine \\
+\texttt{fermerInscriptions} & Inscriptions & L'administrateur & \\
+\texttt{validerListe} & Validation & Un responsable & Une seconde validation \\
+\texttt{voter} & Vote & Tout le monde, en pratique le relayeur & Hors des dates, double vote, fausse preuve \\
+\texttt{fermerVote} & Vote & L'administrateur, puis tout le monde après la date de fin & \\
+\texttt{deposerPart} & Dépouillement & Un scrutateur & Une seconde part, une fausse part \\
+\texttt{publierResultat} & Dépouillement & Tout le monde & S'il manque une part, un résultat faux \\
+\bottomrule
+\end{tabularx}
+\caption{Les fonctions qui font avancer une élection}
+\label{tab:fonctions}
+\end{table}
+
+\subsection{Ce que le contrat garde en mémoire}
+
+Écrire dans la mémoire d'un contrat est l'une des opérations les plus chères d'Ethereum. Nous n'y gardons que ce dont le contrat a besoin pour décider.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{5.1cm}L{3.3cm}Y}
+\toprule
+\textbf{Donnée} & \textbf{Emplacement} & \textbf{Raison} \\
+\midrule
+Numéro, dates, administrateur, agent, vérificateurs & Dans le programme & Fixés à la création, et lus à faible coût \\
+Empreintes des inscrits et racine & Mémoire & La racine est exigée à chaque vote \\
+Jetons déjà utilisés & Mémoire & Un double vote est repéré en une seule lecture \\
+Totaux chiffrés, somme des parts & Mémoire & Mis à jour à chaque vote, puis à chaque part \\
+Chaque vote chiffré, chaque part & Événements & Utiles pour recompter, jamais relus par le contrat \\
+\bottomrule
+\end{tabularx}
+\caption{L'emplacement de chaque donnée}
+\label{tab:memoire}
+\end{table}
+
+La dernière ligne est le choix le plus important pour le coût. Un vote chiffré contient 40 nombres. Les garder en mémoire ajouterait environ 3,9 millions de gas sur Sepolia, quatre fois le prix actuel d'un vote. Nous les publions donc dans un \emph{événement}, une sorte de journal public bien moins cher. C'est à partir de ce journal que chacun peut refaire l'addition.
+
+\subsection{Les calculs faits par le contrat}
+
+\textbf{Additionner des votes chiffrés.} Une case chiffrée est formée de points de la courbe Baby Jubjub. Ethereum ne sait pas calculer sur cette courbe : nous avons donc écrit la bibliothèque \texttt{BabyJub}. Une même formule additionne deux points $(x_1,y_1)$ et $(x_2,y_2)$ dans tous les cas, avec $a=168700$ et $d=168696$, et des calculs faits modulo $p$ :
+\[
+x_3=\frac{x_1y_2+y_1x_2}{1+d\,x_1x_2y_1y_2}\qquad\qquad y_3=\frac{y_1y_2-a\,x_1x_2}{1-d\,x_1x_2y_1y_2}
+\]
+
+Solidity ne sait pas diviser modulo $p$. Le contrat multiplie donc par l'inverse, calculé par une fonction intégrée à Ethereum \cite{eip198}. Une addition coûte ainsi moins de 10\,000 gas.
+
+\textbf{Un zéro gratuit.} Le zéro de cette courbe est le point $(0,1)$, alors qu'une case mémoire vide contient $(0,0)$, qui n'est pas sur la courbe. Le contrat lit donc $(0,0)$ comme $(0,1)$. Les totaux sont justes dès le premier vote, sans avoir à payer pour les préparer.
+
+\textbf{Mettre à jour la liste.} Chaque inscription change la racine de l'arbre. Recalculer tout l'arbre serait beaucoup trop cher. Comme une nouvelle empreinte se place toujours à droite de la précédente, le contrat retient seulement, à chaque niveau, le dernier nœud placé à gauche (figure~\ref{fig:incremental}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  n/.style={draw=ligne,fill=porcelaine,circle,minimum size=0.72cm,inner sep=0pt,font=\footnotesize},
+  c/.style={n,draw=nuit,fill=nuit,text=white}, v/.style={n,draw=violet,line width=1.2pt,fill=white},
+  vide/.style={n,draw=ardoise,dashed,fill=white,text=ardoise},
+  l/.style={ligne,line width=0.9pt}, k/.style={nuit,line width=1.3pt}]
+\foreach \i in {0,...,7} \coordinate (f\i) at (1.6*\i,0);
+\foreach \i in {0,...,3} \coordinate (g\i) at (0.8+3.2*\i,1.2);
+\foreach \i in {0,1} \coordinate (h\i) at (2.4+6.4*\i,2.4);
+\coordinate (r) at (5.6,3.6);
+\foreach \a/\b in {f0/g0,f1/g0,f3/g1,f4/g2,f5/g2,f6/g3,f7/g3,g0/h0,g2/h1,g3/h1,h1/r} \draw[l] (\a) -- (\b);
+\draw[k] (f2) -- (g1) -- (h0) -- (r);
+\node[n] at (f0) {$f_1$}; \node[n] at (f1) {$f_2$};
+\foreach \i in {3,...,7} \node[vide] at (f\i) {0};
+\foreach \i in {2,3} \node[vide] at (g\i) {$z_1$};
+\node[vide] at (h1) {$z_2$};
+\node[c] at (f2) {$f_3$}; \node[c] at (g1) {}; \node[c] at (h0) {}; \node[c] at (r) {};
+\node[v] at (g0) {$g$};
+\node[font=\small,anchor=west] at (6.1,3.6) {nouvelle racine};
+\node[font=\small,anchor=east] at (0.3,1.2) {gardé en mémoire};
+\node[font=\small] at (3.2,-0.65) {nouvel inscrit};
+\end{tikzpicture}
+\caption{L'ajout d'un troisième inscrit, sur un arbre de 8 places. Seul le chemin noir est recalculé, à partir de $g$ et des valeurs connues des parties vides}
+\label{fig:incremental}
+\end{figure}
+
+Une inscription demande donc toujours 13 calculs de Poseidon, un par niveau, que la liste compte 10 ou 8\,192 inscrits.
+
+\subsection{Accepter la clé d'un scrutateur}
+
+La clé de l'élection est la somme de trois clés publiques. Le dernier scrutateur pourrait attendre les deux autres clés, puis choisir la sienne pour les annuler.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,minimum height=1.05cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[b,text width=1.9cm] (a) at (0,0) {$PK_1$\\\footnotesize honnête};
+\node[b,text width=1.9cm] (c) at (3,0) {$PK_2$\\\footnotesize honnête};
+\node[b,text width=3.3cm,draw=rouge,fill=white] (d) at (6.7,0) {$x\cdot G-PK_1-PK_2$\\\footnotesize clé truquée};
+\node[b,text width=3.7cm,fill=nuit,text=white] (e) at (11.6,0) {$PK = x\cdot G$\\\footnotesize un seul peut tout lire};
+\node at (1.5,0) {$+$}; \node at (4.5,0) {$+$};
+\draw[f] (d) -- (e);
+\end{tikzpicture}
+\caption{L'attaque de la clé truquée : le tricheur connaît $x$, donc la clé de toute l'élection}
+\label{fig:cletruquee}
+\end{figure}
+
+Le tricheur connaît $x$, mais pas le secret de la clé qu'il publie. La fonction \texttt{publierCle} exige donc une preuve de ce secret. Elle utilise le vérificateur de déchiffrement, qui contrôle que $D_i = sk \cdot A_i$ pour dix points. En imposant $A_i = G$ et $D_i = PK_k$, le contrat lui fait vérifier que $PK_k = sk \cdot G$, c'est-à-dire que le secret correspond bien à la clé.
+
+\capture{code_publier_cle}{0.65}{Extrait de \texttt{publierCle} : le contrat remplit lui-même les 42 données de la preuve}
+
+\subsection{Accepter un vote}
+
+La fonction \texttt{voter} reçoit une preuve, un jeton et un vote chiffré. Ses contrôles vont du moins cher au plus cher, pour qu'un vote refusé consomme le moins de gas possible.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  e/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,text width=2.35cm,minimum height=1.75cm,align=center,font=\footnotesize},
+  r/.style={draw=rouge,text=rouge,rounded corners=1.5mm,minimum height=0.75cm,text width=2.35cm,align=center,font=\scriptsize\ttfamily},
+  f/.style={-{Stealth[length=2mm]},thick,nuit}]
+\node[e] (a) at (0,0) {\textbf{1.} Est-ce l'étape du vote, et l'heure prévue ?};
+\node[e] (b) at (3.05,0) {\textbf{2.} Le jeton est-il plus petit que $p$ ?};
+\node[e] (c) at (6.1,0) {\textbf{3.} Le jeton est-il nouveau ?};
+\node[e] (d) at (9.15,0) {\textbf{4.} La preuve est-elle valide ?};
+\node[e,fill=nuit,text=white] (g) at (12.4,0) {\textbf{Accepté}\\jeton marqué, vote ajouté aux totaux};
+\draw[f] (a) -- (b); \draw[f] (b) -- (c); \draw[f] (c) -- (d); \draw[f] (d) -- (g);
+\foreach \n/\t in {a/{MauvaiseEtape\\VoteFerme},b/PreuveInvalide,c/DoubleVote,d/PreuveInvalide} {
+  \node[r] (x\n) at ($(\n.south)+(0,-0.95)$) {\t}; \draw[f,rouge] (\n.south) -- (x\n.north);}
+\end{tikzpicture}
+\caption{Les contrôles de la fonction \texttt{voter}, et l'erreur renvoyée en cas de refus}
+\label{fig:controlesvoter}
+\end{figure}
+
+La racine, le numéro de l'élection, le nombre de cases et la clé publique viennent de la mémoire du contrat, jamais de celui qui envoie le vote. Une preuve faite pour une autre élection est donc refusée. Le deuxième contrôle écarte une fraude plus discrète, expliquée dans la section~\ref{sec:attaques}. Dans l'extrait qui suit, la \og partie 5.1 \fg{} est celle de notre document d'interface.
+
+Une fois la preuve acceptée, le contrat marque le jeton et ajoute le vote aux totaux, sans rien déchiffrer. Il n'additionne que les cases utilisées : un vote coûte donc moins cher avec 3 candidats qu'avec 9.
+
+\capture{code_voter}{0.62}{Extrait de \texttt{voter} : le contrat prépare lui-même les 46 données de la preuve}
+
+\capture{code_addition}{0.64}{La fin de \texttt{voter} : le vote chiffré est additionné aux totaux, case par case}
+
+\subsection{Accepter un résultat}
+
+Quand les trois parts sont déposées, le contrat sait calculer le point $t_i \cdot G$ de chaque case. Pour retrouver le nombre de voix $t_i$, il faut essayer 0, puis 1, puis 2, etc. Cette recherche coûterait trop cher sur la blockchain : elle est donc faite en dehors, dans le navigateur. Le contrat reçoit le résultat proposé et le vérifie avec une seule multiplication par case.
+
+Le contrat contrôle aussi que la somme des voix est égale au nombre de votes. Comme il refuse tout résultat faux, la fonction peut être ouverte à tous : personne n'a le pouvoir de garder le résultat pour soi.
+
+\capture{code_resultat}{0.64}{La vérification du résultat dans \texttt{publierResultat}}
+
+\section{Conception de l'application web et du relayeur}
+
+L'application est la seule partie que les utilisateurs voient. Notre but était qu'une personne qui ne connaît rien à la blockchain puisse voter sans aide. Les captures de cette section ont été faites sur le site, avec des élections et des personnes d'exemple.
+
+\subsection{Vue générale de l'application}
+
+Le site est divisé en deux espaces, qui répondent à deux usages très différents.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  zone/.style={fill=porcelaine,draw=ligne,rounded corners=2mm},
+  h/.style={draw=nuit,fill=nuit,text=white,rounded corners=1.5mm,text width=5.6cm,minimum height=1cm,align=center,font=\small},
+  b/.style={draw=nuit,fill=white,rounded corners=1.5mm,text width=2.75cm,minimum height=0.95cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2mm]},thick,nuit}]
+\fill[zone] (-3.7,-4.55) rectangle (3.7,0.8);
+\fill[zone] (4.3,-4.55) rectangle (11.7,0.8);
+\node[h] (a) at (0,0) {\textbf{Espace des électeurs}\\\footnotesize ouvert à tous, sans wallet};
+\node[h] (o) at (8,0) {\textbf{Espace des officiels}\\\footnotesize avec un compte MetaMask};
+\node[b,text width=5.6cm] (a1) at (0,-1.5) {Accueil, puis page de l'élection};
+\node[b,text width=5.6cm] (o1) at (8,-1.5) {Ses élections, ou en créer une};
+\node[b,text width=1.75cm] (e1) at (-2.4,-3.5) {S'inscrire et voter};
+\node[b,text width=1.75cm] (e2) at (0,-3.5) {Résultat};
+\node[b,text width=1.75cm] (e3) at (2.4,-3.5) {Vérifier un reçu};
+\node[b,text width=1.45cm,font=\scriptsize] (o2) at (5.3,-3.5) {Adminis-\\trateur};
+\node[b,text width=1.45cm,font=\scriptsize] (o3) at (7.1,-3.5) {Agent};
+\node[b,text width=1.45cm,font=\scriptsize] (o4) at (8.9,-3.5) {Respon-\\sable};
+\node[b,text width=1.45cm,font=\scriptsize] (o5) at (10.7,-3.5) {Scrutateur};
+\draw[f] (a) -- (a1); \draw[f] (o) -- (o1);
+\foreach \n in {e1,e2,e3} \draw[f] (a1.south) -- ++(0,-0.45) -| (\n.north);
+\foreach \n in {o2,o3,o4,o5} \draw[f] (o1.south) -- ++(0,-0.45) -| (\n.north);
+\end{tikzpicture}
+\caption{Les deux espaces du site et leurs pages}
+\label{fig:pages}
+\end{figure}
+
+L'électeur arrive directement sur l'accueil, choisit son élection et voit seulement ce qui le concerne. L'officiel connecte son compte MetaMask. Le site reconnaît alors son rôle, l'emmène sur la bonne page et lui dit ce qu'il a à faire.
+
+\capture{accueil}{0.68}{L'accueil présente les élections et leur étape}
+
+Quelle que soit la page, un bandeau montre toujours les six étapes et l'étape en cours. L'utilisateur sait donc où en est l'élection, et pourquoi une action n'est pas encore possible.
+
+\capture{page_election}{0.72}{La page d'une élection, dans l'espace des électeurs}
+
+\subsection{Les décisions de conception}
+
+Chaque décision répond à une difficulté précise. Le tableau~\ref{tab:decisions} présente les principales.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{5.6cm}Y}
+\toprule
+\textbf{Décision} & \textbf{Raison} \\
+\midrule
+L'électeur n'a besoin ni de wallet ni d'ETH & Demander d'installer une extension et d'acheter de la monnaie écarterait la plupart des électeurs \\
+Le secret est un fichier que l'électeur garde & Un compte avec mot de passe obligerait à confier son secret à un serveur \\
+Les mots techniques n'apparaissent pas & L'électeur lit \og votre vote est compté \fg{}, jamais \og nullifier \fg{} ou \og arbre de Merkle \fg{} \\
+Une action définitive demande une confirmation & Sur la blockchain, on ne peut pas revenir en arrière \\
+L'état est écrit dans le bouton & \og Inscriptions ouvertes \fg{} dit en un coup d'œil ce qui est fait et ce qui reste à faire \\
+Une attente est toujours expliquée & Une preuve prend plusieurs secondes : sans information, on croirait à une panne \\
+Un objet garde un seul sens & L'urne représente le vote, la carte le secret, le coffre le total. Ces images rendent visibles des étapes abstraites \\
+\bottomrule
+\end{tabularx}
+\caption{Les principales décisions de conception}
+\label{tab:decisions}
+\end{table}
+
+Une dernière décision concerne la sécurité. Le site cache les actions qui ne correspondent pas au rôle du compte connecté, mais seulement pour le confort. N'importe qui peut modifier une page dans son navigateur : la vraie protection est donc dans le contrat, qui contrôle le rôle à chaque action.
+
+\subsection{Le choix des technologies}
+\label{sec:technos}
+
+Nous avons choisi des outils répandus et bien documentés, et le même langage, JavaScript, pour le site et le relayeur. Les calculs communs, comme les empreintes et le chiffrement, sont ainsi écrits une seule fois.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.6cm}L{4.6cm}Y}
+\toprule
+\textbf{Technologie} & \textbf{À quoi elle sert} & \textbf{Pourquoi ce choix} \\
+\midrule
+React & Construire les pages & Les mêmes éléments, boutons, bandeau ou messages, servent sur toutes les pages \\
+Vite & Préparer le site pour la mise en ligne & Rapide, et produit de simples fichiers faciles à héberger \\
+ethers.js & Lire et appeler les contrats & Traduit les fonctions du contrat en fonctions JavaScript \\
+MetaMask & Signer les actions des officiels & La clé privée reste dans l'extension : le site ne la voit jamais \\
+snarkjs & Créer les preuves & Fonctionne dans le navigateur, avec les circuits écrits en Circom \\
+Node.js, Express & Faire tourner le relayeur & Suffisant pour un petit serveur qui n'a qu'une seule tâche \\
+\bottomrule
+\end{tabularx}
+\caption{Les technologies de l'application et du relayeur}
+\label{tab:technos}
+\end{table}
+
+\subsection{Les pages des officiels}
+
+\textbf{L'administrateur} crée l'élection avec un formulaire : nom, dates, candidats et comptes des officiels. Le vote blanc est ajouté tout seul. Le formulaire signale les erreurs avant l'envoi, comme une date passée, un candidat en double ou un même compte pour deux rôles.
+
+\capture{creation}{0.55}{Le début du formulaire de création d'une élection}
+
+Il suit ensuite l'élection depuis son tableau de bord, qui ne contient que les actions pour ouvrir ou fermer une étape. Il voit combien de votes sont arrivés, jamais leur contenu.
+
+\capture{admin}{0.72}{Le tableau de bord de l'administrateur}
+
+\textbf{L'agent} vérifie la carte d'identité, écrit le numéro de CNIE, puis lit le code d'inscription de l'électeur. Ce code compte plus de 70 chiffres. Pour éviter toute erreur de copie, l'agent le lit avec la caméra (code QR) ou depuis un fichier. Si l'électeur lui donne par erreur son fichier secret, le site le refuse.
+
+\capture{agent}{0.72}{La page de l'agent, une fois le code de l'électeur lu}
+
+Le numéro de CNIE n'est jamais envoyé : l'empreinte est calculée dans le navigateur de l'agent. Pour les grandes listes, il peut inscrire jusqu'à 20 électeurs en une seule fois.
+
+\textbf{Les responsables} voient la liste des inscrits, lue directement sur la blockchain, et l'état des deux autres validations. La liste montre des empreintes, jamais des noms. Un responsable peut en contrôler le nombre et le comparer au registre tenu par l'agent.
+
+\capture{responsable}{0.72}{La page d'un responsable, après sa validation}
+
+\textbf{Les scrutateurs} interviennent deux fois. À la création, chacun crée sa clé, dont la partie secrète est enregistrée dans un fichier. Au dépouillement, il charge ce fichier pour donner sa part. La page représente le total par un coffre à trois serrures, une par scrutateur, qui ne s'ouvre que lorsque les trois clés ont tourné. La clé secrète ne quitte jamais l'ordinateur du scrutateur.
+
+\capture{scrutateur}{0.72}{Le coffre à trois serrures, au moment du dépouillement}
+
+\subsection{Les pages de l'électeur}
+
+\textbf{L'inscription.} L'électeur clique sur \og Créer mon secret \fg{}. Son navigateur tire un nombre au hasard, l'enregistre dans un fichier, puis affiche le code à donner à l'agent. Il peut ensuite revenir sur cette page pour vérifier qu'il est bien inscrit.
+
+\capture{inscription}{0.72}{Après la création du secret, l'électeur obtient le code à donner à l'agent}
+
+\textbf{Le vote.} L'électeur charge son fichier, écrit son numéro de CNIE et choisit un candidat. Une fenêtre lui rappelle son choix avant l'envoi définitif.
+
+\capture{vote}{0.62}{La page de vote}
+
+La figure~\ref{fig:sequence} montre ce qui se passe ensuite. Tout ce qui est secret reste à gauche, dans le navigateur.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  t/.style={draw=nuit,fill=nuit,text=white,rounded corners=1.5mm,text width=2.9cm,minimum height=0.85cm,align=center,font=\small\bfseries},
+  n/.style={draw=nuit,fill=porcelaine,rounded corners=1mm,text width=3.3cm,align=center,font=\footnotesize,inner sep=4pt},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}, m/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+\foreach \x/\nom in {0/Navigateur,6/Relayeur,12/Contrat} { \node[t] at (\x,0) {\nom}; \draw[ligne,line width=1pt] (\x,-0.45) -- (\x,-8.4); }
+\node[n] at (0,-1.1) {1. Vérifie l'inscription};
+\node[n] at (0,-2) {2. Chiffre le choix};
+\node[n] at (0,-2.9) {3. Crée la preuve};
+\draw[f] (0,-3.75) -- node[m] {vote chiffré et preuve} (6,-3.75);
+\node[n] at (6,-4.55) {4. Essaie le vote sans l'envoyer};
+\draw[f] (6,-5.45) -- node[m] {transaction payée} (12,-5.45);
+\node[n] at (12,-6.35) {5. Vérifie la preuve et ajoute le vote au total};
+\draw[f] (12,-7.3) -- node[m] {vote accepté} (6,-7.3);
+\draw[f] (6,-7.9) -- node[m] {numéro du reçu} (0,-7.9);
+\end{tikzpicture}
+\caption{Le déroulement d'un vote, du clic au reçu}
+\label{fig:sequence}
+\end{figure}
+
+La création de la preuve est un calcul lourd, d'environ 8 secondes sur notre ordinateur. Nous l'avons placé dans un fil d'exécution séparé, pour que la page reste fluide. Pendant ce temps, une urne montre le bulletin qui attend, et les quatre étapes s'affichent en dessous.
+
+\capture{vote_en_cours}{0.62}{L'urne suit les vraies étapes du vote}
+
+\textbf{Le reçu.} À la fin, l'électeur reçoit le numéro de la transaction. Il peut le garder comme preuve que son vote est enregistré. Le reçu ne dit pas pour qui il a voté : il ne peut donc pas servir, à lui seul, à prouver son choix à quelqu'un d'autre.
+
+\capture{recu}{0.5}{Le reçu remis à l'électeur}
+
+\subsection{Le résultat et sa vérification}
+
+La page de résultat affiche les voix et les pourcentages de chaque candidat. En cas d'égalité, elle le signale et ne désigne pas de gagnant. Avant la fin du vote, elle n'affiche que l'étape et le nombre de votes reçus.
+
+\capture{resultat}{0.72}{La page de résultat d'une élection}
+
+Afficher un résultat ne suffit pas : il faut pouvoir le vérifier. Deux outils sont ouverts à tous, sans compte.
+
+\begin{itemize}
+  \item \textbf{Vérifier un reçu.} L'électeur colle son numéro, et le site retrouve le vote sur la blockchain. Il indique l'élection, la date et le bloc, jamais le choix.
+  \item \textbf{Vérifier le comptage.} Le navigateur refait lui-même le comptage à partir des données publiques, sans croire le résultat affiché. Il suit les quatre étapes de la figure~\ref{fig:comptage}, et s'arrête à la première erreur.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  e/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=2.9cm,minimum height=1.8cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[e] (a) at (0,0) {\textbf{1. Lire}\\\footnotesize tous les votes chiffrés};
+\node[e] (b) at (4,0) {\textbf{2. Contrôler}\\\footnotesize un seul vote par jeton};
+\node[e] (c) at (8,0) {\textbf{3. Additionner}\\\footnotesize sans ouvrir les votes};
+\node[e,fill=nuit,text=white] (d) at (12,0) {\textbf{4. Comparer}\\\footnotesize le total ouvert et le résultat};
+\draw[f] (a) -- (b); \draw[f] (b) -- (c); \draw[f] (c) -- (d);
+\end{tikzpicture}
+\caption{Les quatre contrôles faits par le navigateur pour vérifier le comptage}
+\label{fig:comptage}
+\end{figure}
+
+\subsection{Le relayeur}
+
+\textbf{Pourquoi un relayeur ?} Sur Ethereum, celui qui envoie une transaction paie des frais, et son adresse est publique. Si l'électeur envoyait lui-même son vote, son adresse apparaîtrait à côté, et il lui faudrait un wallet et de l'ETH. Le relayeur règle les deux problèmes : il envoie le vote avec son propre compte. Sur la blockchain, tous les votes viennent donc de la même adresse.
+
+\textbf{Ce qu'il fait.} Chaque vote passe par quatre contrôles avant l'envoi. Le plus utile est l'essai gratuit : le relayeur demande à la blockchain ce qui se passerait, sans rien envoyer. Un vote refusé ne lui coûte donc rien.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  e/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,text width=2.35cm,minimum height=1.5cm,align=center,font=\footnotesize},
+  r/.style={draw=rouge,text=rouge,rounded corners=1.5mm,minimum height=0.8cm,text width=11.6cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2mm]},thick,nuit}]
+\node[e] (a) at (0,0) {La demande vient-elle de notre site ?};
+\node[e] (b) at (3.05,0) {Les données sont-elles bien écrites ?};
+\node[e] (c) at (6.1,0) {L'élection vient-elle de Votons ?};
+\node[e] (d) at (9.15,0) {L'essai gratuit réussit-il ?};
+\node[e,fill=nuit,text=white] (g) at (12.4,0) {\textbf{Envoi,}\\puis reçu à l'électeur};
+\draw[f] (a) -- (b); \draw[f] (b) -- (c); \draw[f] (c) -- (d); \draw[f] (d) -- (g);
+\node[r] (x) at (4.6,-2) {\textbf{Refus}, avec la raison, sans rien payer};
+\foreach \n in {a,b,c,d} \draw[f,rouge] (\n.south) -- (\n.south |- x.north);
+\end{tikzpicture}
+\caption{Le traitement d'un vote par le relayeur}
+\label{fig:relayeur}
+\end{figure}
+
+\textbf{Ce qu'il ne peut pas faire.} Le relayeur n'a pas besoin d'être cru sur parole :
+
+\begin{itemize}
+  \item il ne peut pas lire un vote, car il le reçoit déjà chiffré ;
+  \item il ne peut pas le modifier, car la preuve porte sur ce vote chiffré : changer un seul chiffre la rend fausse ;
+  \item il ne peut pas inventer un vote, car il ne connaît le secret d'aucun électeur.
+\end{itemize}
+
+Il peut seulement refuser de transmettre. Dans ce cas, l'électeur garde une autre voie : n'importe qui peut appeler le contrat directement, avec un compte Ethereum. Enfin, notre programme n'enregistre ni l'adresse IP, ni l'heure, ni le contenu des demandes.
+
+\begin{encadre}{Une difficulté rencontrée : les votes simultanés}
+Chaque transaction d'un compte porte un numéro d'ordre. Quand 10 votes arrivaient en même temps, plusieurs recevaient le même numéro et leur envoi échouait. Avec un seul vote, tout marchait : seul un test avec plusieurs votes a révélé le problème. Le relayeur envoie maintenant les votes un par un, et suit lui-même leur numéro.
+\end{encadre}
+
+\section{Déploiement}
+
+Jusqu'ici, le système pouvait tourner sur un seul ordinateur. Le mettre en ligne permet à chacun d'utiliser Votons depuis son navigateur, avec une vraie blockchain publique.
+
+\subsection{Vue d'ensemble}
+
+Chaque partie est hébergée à l'endroit qui lui convient : les contrats sur Sepolia, le relayeur sur Render et le site sur Vercel.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=3.5cm,minimum height=2cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}, m/.style={font=\footnotesize,align=center},
+  o/.style={circle,fill=violet,text=white,font=\small\bfseries,inner sep=2.5pt}]
+\node[b] (v) at (0,0) {\textbf{Vercel}\\[0.2em]\footnotesize le site\\\texttt{votons.vercel.app}};
+\node[b] (r) at (5.8,0) {\textbf{Render}\\[0.2em]\footnotesize le relayeur};
+\node[b,fill=nuit,text=white] (s) at (11.6,0) {\textbf{Sepolia}\\[0.2em]\footnotesize les contrats};
+\draw[f] (v) -- node[m,above] {vote chiffré} node[m,below] {et preuve} (r);
+\draw[f] (r) -- node[m,above] {vote} node[m,below] {payé} (s);
+\draw[f] (v.south) -- ++(0,-0.8) -| node[m,pos=0.25,below] {lectures gratuites, et actions des officiels signées avec MetaMask} (s.south);
+\node[o] at (s.north west) {1}; \node[o] at (r.north west) {2}; \node[o] at (v.north west) {3};
+\end{tikzpicture}
+\caption{Où se trouve chaque partie. Les numéros donnent l'ordre de mise en ligne}
+\label{fig:deploiement}
+\end{figure}
+
+L'ordre compte, car chaque partie a besoin de la précédente. Le relayeur doit connaître l'adresse des contrats, et le site doit connaître celles des contrats et du relayeur.
+
+\subsection{Les contrats sur Sepolia}
+
+Sepolia est un réseau de test public d'Ethereum. Il fonctionne comme le réseau principal, mais sa monnaie n'a aucune valeur. Il permet donc un essai réaliste, sans dépense.
+
+Quatre contrats sont mis en ligne, dans l'ordre de la figure~\ref{fig:ordre}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  e/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=3.7cm,minimum height=1.6cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[e] (a) at (0,0) {\textbf{1. Poseidon}\\\footnotesize calcule l'arbre des inscrits};
+\node[e] (b) at (5.3,0) {\textbf{2. Deux vérificateurs}\\\footnotesize votes et déchiffrements};
+\node[e,fill=nuit,text=white] (c) at (10.6,0) {\textbf{3. ElectionFactory}\\\footnotesize reliée aux trois autres};
+\draw[f] (a) -- (b); \draw[f] (b) -- (c);
+\end{tikzpicture}
+\caption{L'ordre de mise en ligne des contrats}
+\label{fig:ordre}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Poseidon} est la fonction qui calcule les empreintes de l'arbre des inscrits. Nous l'avons choisie car elle coûte peu dans une preuve ZK. Elle est publiée une seule fois, et toutes les élections s'en servent.
+  \item \textbf{Les deux vérificateurs} contrôlent les preuves : l'un pour les votes, l'autre pour les clés et les parts des scrutateurs. Ils contiennent les clés issues de notre préparation à trois.
+  \item \textbf{ElectionFactory} vient en dernier, car elle doit connaître les adresses des trois autres. Les élections sont ensuite créées depuis le site, sans nouvelle mise en ligne.
+\end{itemize}
+
+\textbf{Le contrôle après la mise en ligne.} Un vérificateur avec de mauvaises clés refuserait tous les votes. Nous avons donc relu en ligne le programme des vérificateurs, de la Factory et de la première élection. Il est identique à celui de notre dépôt, octet pour octet, en dehors des valeurs écrites au moment du déploiement. L'adresse de la Factory est donnée en annexe~\ref{chap:adresses}.
+
+\textbf{Le compte et le coût.} Le déploiement est payé par un compte MetaMask réservé au projet, qui a reçu gratuitement 0,05~ETH de test d'un \emph{robinet}, un service qui en distribue. Hardhat joint Sepolia par le service Alchemy. L'adresse d'accès et la clé privée du compte restent dans un fichier local, jamais envoyé sur GitHub.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Contrat} & \textbf{Taille (octets)} & \textbf{Gas} & \textbf{Frais (ETH)} \\
+\midrule
+PoseidonT3 & 16\,860 & 26\,276\,665 & 0,00263 \\
+VoteVerifier & 5\,633 & 8\,917\,396 & 0,00089 \\
+DecryptVerifier & 5\,252 & 8\,328\,280 & 0,00083 \\
+ElectionFactory & 17\,585 & 27\,392\,208 & 0,00003 \\
+\midrule
+\textbf{Total} & & \textbf{70\,914\,549} & \textbf{0,00438} \\
+\bottomrule
+\end{tabular}
+\caption{Le coût du déploiement. Le prix du gas avait beaucoup baissé avant l'envoi de la Factory}
+\label{tab:deploiement}
+\end{table}
+
+\capture{sepolia_deploiement}{0.9}{Les transactions du compte dans un explorateur public : l'ETH reçu, puis les quatre contrats}
+
+\subsection{Le relayeur sur Render}
+
+Le relayeur a besoin d'un serveur qui tourne en permanence, ce que propose Render. Trois réglages sont importants :
+
+\begin{itemize}
+  \item \textbf{son compte Ethereum} a été créé pour le projet et ne contient que de l'ETH de test. Sa clé privée est enregistrée dans les réglages secrets de Render, jamais dans le code ;
+  \item \textbf{les sites autorisés} : il refuse une demande envoyée depuis la page d'un autre site ;
+  \item \textbf{la mise en veille} : avec l'offre gratuite, le serveur s'endort quand personne ne l'utilise, et le premier vote attend son réveil. Pour une vraie élection, il faudrait une offre payante.
+\end{itemize}
+
+\subsection{Le site sur Vercel}
+
+Le site est formé de simples fichiers, que Vercel distribue. Trois points ont demandé une attention particulière :
+
+\begin{itemize}
+  \item \textbf{la construction} : Vercel prépare le site à partir de la branche \texttt{main}. L'adresse du relayeur doit être réglée avant cette étape, car elle est écrite dans les fichiers produits ;
+  \item \textbf{l'adressage des pages} : le site n'a en réalité qu'un seul fichier de départ, qui affiche la bonne page selon l'adresse. Vercel doit donc toujours renvoyer ce fichier. Sinon, ouvrir directement la page d'une élection donnerait une erreur ;
+  \item \textbf{les fichiers de preuve} : la clé qui sert à créer une preuve de vote pèse environ 40~Mo. Le navigateur la télécharge au premier vote, puis la garde en mémoire.
+\end{itemize}
+
+% =====================================================================
+\chapter{Tests, résultats et sécurité}
+% =====================================================================
+
+Un système de vote ne doit pas seulement marcher : il doit aussi refuser ce qui est interdit. Ce chapitre présente nos tests, du plus petit calcul à l'élection complète, puis les résultats obtenus et ce qu'ils disent de la sécurité.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=3.05cm,minimum height=2.1cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[b] (a) at (0,0) {\textbf{Unitaires}\\[0.2em]\footnotesize chaque partie, seule\\[0.2em]\normalsize\textbf{456 tests}};
+\node[b] (c) at (4.15,0) {\textbf{Mutation}\\[0.2em]\footnotesize les tests eux-mêmes\\[0.2em]\normalsize\textbf{10 règles}};
+\node[b] (d) at (8.3,0) {\textbf{Intégration}\\[0.2em]\footnotesize toutes les parties\\[0.2em]\normalsize\textbf{9 tests}};
+\node[b,fill=nuit,text=white] (e) at (12.45,0) {\textbf{Réel}\\[0.2em]\footnotesize sur Sepolia, à la main\\[0.2em]\normalsize\textbf{1 élection}};
+\draw[f] (a) -- (c); \draw[f] (c) -- (d); \draw[f] (d) -- (e);
+\end{tikzpicture}
+\caption{Nos quatre niveaux de tests, du plus isolé au plus réel}
+\label{fig:niveaux}
+\end{figure}
+
+\section{Tests unitaires}
+
+Un test unitaire vérifie un seul comportement. Il se lance en une commande, ce qui permet de tout revérifier après chaque modification. Nous avons relancé toutes les suites sur la version finale : \textbf{les 456 tests réussissent}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.8cm}cY}
+\toprule
+\textbf{Partie} & \textbf{Tests} & \textbf{Ce qui est vérifié} \\
+\midrule
+Circuits & 41 & Un vote honnête est accepté, une triche est refusée \\
+Contrats & 146 & Chaque règle, chaque rôle et chaque étape \\
+Application web & 235 & Calculs, formulaires, fichiers, messages et affichage du résultat \\
+Relayeur & 34 & Demandes mal écrites, refus, votes simultanés, pannes \\
+\midrule
+\textbf{Total} & \textbf{456} & \\
+\bottomrule
+\end{tabularx}
+\caption{Les tests unitaires de la version finale}
+\label{tab:tests}
+\end{table}
+
+\subsection{Les circuits}
+\label{sec:testcircuits}
+
+Tester un circuit demande une attention particulière. Un circuit qui accepterait tout passerait sans problème tous les tests honnêtes. Il faut donc surtout essayer de tricher.
+
+\begin{itemize}
+  \item \textbf{Cas honnêtes :} les électeurs placés au début et à la toute dernière place de l'arbre (8\,191, car on compte à partir de 0), les bulletins de 3 à 10 cases, et une élection sans aucun vote.
+  \item \textbf{Triches sur l'inscription :} mauvaise racine, CNIE non inscrite, autre secret, chemin modifié.
+  \item \textbf{Triches sur le choix :} deux cases remplies, aucune case, une case qui vaut 2, ou 2 et $-1$ dont la somme fait bien 1.
+  \item \textbf{Triches sur le chiffrement :} un seul nombre modifié, deux cases échangées, une autre clé.
+  \item \textbf{Triches d'un scrutateur :} fausse part, autre secret, part calculée sur un autre total.
+\end{itemize}
+
+Sur la première version des circuits, nous avons aussi utilisé des \textbf{tests à propriétés}. Au lieu d'écrire les cas à la main, un outil tire des valeurs au hasard et vérifie une règle générale. Par exemple, le total ouvert doit toujours être égal à la somme des choix, quel que soit l'ordre des votes.
+
+\capture{tests_proprietes}{0.85}{Les tests à propriétés, sur la première version des circuits}
+
+\subsubsection*{Le test de mutation : tester nos propres tests}
+
+Nos tests auraient-ils vu un oubli dans le circuit ? Pour le savoir, nous retirons volontairement \textbf{une} règle, puis nous essayons toutes nos triches. Si une triche passe, c'est bon signe : la règle était utile, et nos essais auraient révélé son absence. Si rien ne passe, il faut comprendre pourquoi.
+
+\capture{mutation_premier_passage}{0.85}{Le test de mutation sur la première version : deux règles sur dix sans triche connue}
+
+Dans cette version, deux règles semblaient inutiles. La première l'est vraiment : \og au moins une case \fg{} est déjà garantie par une autre règle. Pour la seconde, nous pensions qu'aucune attaque n'était possible en pratique. \textbf{C'était faux.}
+
+\begin{encadre}{Ce que la mutation nous a appris}
+À chaque niveau de l'arbre, une direction vaut 0 (à gauche) ou 1 (à droite). Si le circuit accepte d'autres valeurs, une personne \textbf{non inscrite} peut choisir une direction et un faux voisin qui la ramènent exactement sur le chemin d'un vrai électeur. Elle pourrait alors voter.
+
+Nous avons écrit cette attaque et l'avons ajoutée aux tests. Sans la règle, elle passe. Avec la règle, elle est refusée. Une ligne qui paraissait inutile protégeait en fait toute la liste des inscrits.
+\end{encadre}
+
+Sur la version finale, les dix règles sont expliquées : pour neuf d'entre elles, nous connaissons une triche qui passe si on les retire, et la dixième est gardée par prudence.
+
+\subsection{Les contrats}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{4.6cm}cY}
+\toprule
+\textbf{Famille} & \textbf{Tests} & \textbf{Exemple} \\
+\midrule
+Calculs sur la courbe & 18 & $P_1 + P_2$ donne le même point en Solidity et en JavaScript \\
+Arbre des inscrits & 12 & Après chaque ajout, les deux versions ont la même racine \\
+Création d'une élection & 32 & Un même compte pour deux rôles est refusé \\
+Clés, inscriptions et validation & 35 & Une seule validation ne suffit pas à ouvrir le vote \\
+Vote & 19 & Un vote est accepté jusqu'à la dernière seconde, puis refusé \\
+Dépouillement et résultat & 22 & Rien ne peut être publié tant qu'une part manque \\
+Mise en ligne & 8 & De faux vérificateurs sont refusés hors du mode local \\
+\bottomrule
+\end{tabularx}
+\caption{Les tests des contrats}
+\label{tab:testscontrats}
+\end{table}
+
+Trois points méritent une explication :
+
+\begin{itemize}
+  \item \textbf{Ce que les tests parcourent.} Ils exécutent toutes les lignes de nos quatre contrats, et 95\,\% des chemins possibles dans \texttt{Election}.
+  \item \textbf{La comparaison des calculs.} L'arbre et les additions de points existent en deux versions, l'une en Solidity et l'autre en JavaScript. Nos tests les comparent sur des valeurs au hasard : une seule différence suffirait pour que tous les votes soient refusés.
+  \item \textbf{Les limites.} Inscrire 8\,192 électeurs pour tester le suivant serait très long. Le test remplit donc directement la mémoire du contrat simulé, puis vérifie que le 8\,193\ieme{} est refusé.
+\end{itemize}
+
+\capture{tests_depouillement}{0.8}{Extrait des 22 tests du dépouillement. Chaque refus attendu est suivi du nom de son erreur}
+
+\subsection{L'application web}
+
+Les 235 tests vérifient surtout ce qui pourrait tromper un utilisateur ou lui faire perdre son vote :
+
+\begin{itemize}
+  \item \textbf{les formulaires} : date passée, candidat en double, adresse fausse, même compte pour deux rôles ;
+  \item \textbf{les fichiers} : un fichier abîmé, celui d'une autre élection, ou le fichier secret donné à la place du code ;
+  \item \textbf{les rôles et les étapes} : chaque bouton n'apparaît que pour le bon compte, au bon moment ;
+  \item \textbf{le recomptage} : un vote en double, un total modifié ou un faux résultat sont détectés.
+\end{itemize}
+
+Ces tests contrôlent la logique. L'aspect des pages et l'enchaînement des clics ont été vérifiés à la main, dans le navigateur, y compris à la taille d'un téléphone.
+
+\subsection{Le relayeur}
+
+Les tests d'envoi utilisent une vraie blockchain locale. Les 34 tests vérifient en particulier que :
+
+\begin{itemize}
+  \item 10 votes envoyés en même temps passent tous ;
+  \item le même vote envoyé deux fois n'est payé qu'une seule fois ;
+  \item un vote refusé ne coûte rien ;
+  \item rien n'est écrit dans les journaux, que le vote soit accepté ou refusé ;
+  \item si la blockchain ne répond plus, l'électeur reçoit une erreur claire au lieu d'attendre sans fin.
+\end{itemize}
+
+\section{Tests d'intégration}
+
+Des parties justes séparément peuvent échouer ensemble. Il suffit par exemple que le site et le contrat ne rangent pas les 46 données publiques dans le même ordre. Ces tests font donc jouer toute la chaîne.
+
+\subsection{Les élections complètes en local}
+
+Deux élections entières se déroulent automatiquement sur une blockchain locale, avec les vrais contrats, les clés finales et de vraies preuves.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{3.1cm}YY}
+\toprule
+ & \textbf{Petite élection} & \textbf{Élection de Tétouan} \\
+\midrule
+Électeurs & 3 & 20 \\
+Scrutateurs & 3 & 3 \\
+But & À chaque étape, essayer aussi une triche & Jouer le scénario complet du projet \\
+Triches essayées & Fausse clé, vote modifié, preuve d'un autre, double vote, fausse part, faux résultat & Double vote avec une nouvelle preuve et un autre choix, faux résultat \\
+Bilan & 5 tests réussis sur 5 & 4 tests réussis sur 4 \\
+\bottomrule
+\end{tabularx}
+\caption{Les deux élections complètes jouées en local}
+\label{tab:elections}
+\end{table}
+
+\subsection{L'élection complète sur Sepolia}
+\label{sec:sepolia}
+
+Le 22 décembre, nous avons organisé une vraie élection sur Sepolia, sans aucun outil d'essai. Chaque action a été faite à la main depuis le site, avec MetaMask pour les officiels et le relayeur pour les votes. Pour ce premier essai, le site et le relayeur tournaient encore sur notre ordinateur, et les contrats étaient en ligne.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=1.5mm,text width=1.95cm,minimum height=1.5cm,align=center,font=\footnotesize},
+  f/.style={-{Stealth[length=1.8mm]},thick,nuit}]
+\node[b] (a) at (0,0) {\textbf{Création}\\3 candidats, 3 clés};
+\node[b] (c) at (2.65,0) {\textbf{Inscription}\\8 électeurs};
+\node[b] (d) at (5.3,0) {\textbf{Validation}\\2 sur 3};
+\node[b] (e) at (7.95,0) {\textbf{Vote}\\7 votes};
+\node[b] (g) at (10.6,0) {\textbf{Dépouille-\\ment}\\3 parts};
+\node[b,fill=nuit,text=white] (h) at (13.25,0) {\textbf{Résultat}\\publié};
+\foreach \x/\y in {a/c,c/d,d/e,e/g,g/h} \draw[f] (\x) -- (\y);
+\end{tikzpicture}
+\caption{L'élection réelle sur Sepolia : 25 transactions, toutes réussies}
+\label{fig:sepolia}
+\end{figure}
+
+Un électeur a essayé de voter une seconde fois : le site a affiché le refus, et le contrat compte bien 7 votes.
+
+\capture{sepolia_resultat}{0.72}{Le résultat de l'élection réelle, lu sur Sepolia}
+
+\textbf{Ce que voit le public.} Pour chaque vote, un explorateur montre l'adresse du relayeur, celle du contrat et des données chiffrées. Rien n'indique qui a voté, ni pour qui.
+
+\capture{sepolia_vote}{0.78}{Le premier vote, vu dans un explorateur public. L'expéditeur est le relayeur}
+
+\begin{encadre}{Pourquoi l'explorateur ne montre-t-il que 16 transactions ?}
+La page du contrat affiche seulement celles qui lui sont envoyées directement. Les 9 autres passent d'abord par un contrat de MetaMask, qui transmet l'action de l'officiel. Notre contrat reçoit bien l'adresse de cet officiel, et applique les mêmes règles.
+\end{encadre}
+
+\textbf{Le recomptage.} Nous avons ensuite refait le comptage, sans faire confiance au résultat affiché. Les 7 votes chiffrés ont été relus sur la blockchain, additionnés, puis ouverts avec les 3 parts publiées. \textbf{Le total obtenu est identique au résultat du contrat.} Un second programme, écrit à part, compare aussi le code en ligne à celui de notre dépôt, et arrive à la même conclusion.
+
+\capture{controle_sepolia}{0.62}{Le contrôle du code en ligne et de l'élection, à partir des seules données publiques}
+
+\section{Tests de sécurité}
+\label{sec:attaques}
+
+Nous nous sommes mis à la place d'un tricheur. Le tableau~\ref{tab:attaques} rassemble les attaques essayées dans nos tests automatiques. Toutes ont été refusées.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{5.2cm}Yc}
+\toprule
+\textbf{Attaque essayée} & \textbf{Ce qui l'arrête} & \textbf{Refusée par} \\
+\midrule
+Voter deux fois, même pour un autre candidat & Le jeton est déjà utilisé & Contrat \\
+Contourner le jeton en l'écrivant autrement & Tout nombre trop grand est refusé & Contrat \\
+Voter sans être inscrit & Aucun chemin ne mène à la racine & Circuit \\
+Remplir deux cases, ou donner un poids de 2 & La somme doit faire exactement 1 & Circuit \\
+Modifier un vote pendant son envoi & La preuve ne correspond plus au vote & Contrat \\
+Utiliser la preuve d'un autre électeur & La preuve est liée à un seul vote & Contrat \\
+Réutiliser un jeton d'une autre élection & Le numéro de l'élection est dans le calcul & Circuit \\
+Voter avant ou après les dates & La date du bloc est contrôlée & Contrat \\
+Publier une clé sans connaître son secret & Une preuve est demandée & Contrat \\
+Donner une fausse part de déchiffrement & La preuve est impossible à créer ou refusée & Circuit, contrat \\
+Publier un faux résultat & Il est comparé au total déchiffré & Contrat \\
+Agir sans avoir le bon rôle & L'adresse du compte est contrôlée & Contrat \\
+Faire payer des votes refusés au relayeur & Chaque vote est d'abord essayé gratuitement & Relayeur \\
+\bottomrule
+\end{tabularx}
+\caption{Les attaques essayées et la réponse du système}
+\label{tab:attaques}
+\end{table}
+
+La deuxième ligne mérite un mot. Pour une preuve, les nombres \og tournent \fg{} comme les heures d'une horloge : $n$ et $n + p$ y sont le même nombre, où $p$ est la taille du tour. Pour Solidity, ce sont deux nombres différents. Sans contrôle, un électeur aurait pu présenter un jeton \og nouveau \fg{} avec la même preuve, et voter deux fois. Le contrat refuse donc tout nombre supérieur ou égal à $p$.
+
+\textbf{Quatre attaques avec de vraies preuves.} Les tests unitaires des contrats utilisent de faux vérificateurs, qui acceptent ou refusent selon le réglage du test. Nous avons donc rejoué quatre attaques avec les vrais : la clé truquée de la figure~\ref{fig:cletruquee}, une preuve réutilisée dans une autre élection, un vote modifié par le relayeur, et un résultat publié avec deux parts sur trois. Le contrat les a toutes refusées.
+
+\capture{attaques_vraies_preuves}{0.8}{Les quatre attaques supplémentaires, avec les vrais vérificateurs}
+
+\section{Résultats}
+
+\subsection{L'élection simulée}
+
+L'élection de Tétouan correspond au scénario du projet : 20 électeurs, 3 scrutateurs, des preuves ZK et un double vote refusé. Les choix de départ sont connus, ce qui permet de comparer le résultat à un comptage fait à la main.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccc|c}
+\toprule
+ & \textbf{Yassine A.} & \textbf{Salma T.} & \textbf{Omar B.} & \textbf{Nadia K.} & \textbf{Blanc} & \textbf{Total} \\
+\midrule
+Compté à la main & 6 & 7 & 3 & 3 & 1 & 20 \\
+Publié par le contrat & 6 & 7 & 3 & 3 & 1 & 20 \\
+\bottomrule
+\end{tabular}
+\caption{Le résultat de l'élection simulée de Tétouan}
+\label{tab:tetouan}
+\end{table}
+
+Après la tentative de double vote, les totaux chiffrés du contrat n'ont pas changé. Un faux résultat, avec une voix déplacée de Salma vers Yassine, a aussi été refusé, alors que sa somme était juste.
+
+\subsection{Le temps de création des preuves}
+
+Nous avions fixé un objectif de moins de 30 secondes par preuve. Il est largement tenu.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,l/.style={anchor=east,font=\small},v/.style={anchor=west,font=\small\bfseries}]
+\foreach \x in {0,2,4,6,8,10} {\draw[ligne] (0.9*\x,0.5) -- (0.9*\x,-3.1); \node[font=\footnotesize,ardoise] at (0.9*\x,-3.4) {\x~s};}
+\foreach \y/\t/\n/\e in {0/9.3/{Voter, du clic au reçu}/{9,3 s},-0.9/8/{dont la preuve de vote}/{8 s},-1.8/6/{Publier une clé}/{4 à 6 s},-2.7/5/{Déposer une part}/{4 à 5 s}} {
+  \node[l] at (-0.2,\y) {\n}; \fill[nuit] (0,\y-0.22) rectangle (0.9*\t,\y+0.22); \node[v,fill=white,inner sep=2pt] at (0.9*\t+0.1,\y) {\e};}
+\end{tikzpicture}
+\caption{Les temps mesurés sur le site, sur notre ordinateur. La barre montre la durée la plus longue}
+\label{fig:temps}
+\end{figure}
+
+La preuve prend presque tout le temps d'un vote. Elle est calculée une seule fois par électeur, sur son propre appareil : 1\,000 électeurs ne rendent donc pas la preuve de chacun plus lente. Deux précautions pour lire ces chiffres : un ordinateur moins puissant sera plus lent, et le tout premier vote demande en plus de télécharger environ 40~Mo.
+
+\subsection{Le coût en gas}
+
+Sur Ethereum, le \emph{gas} mesure le travail demandé au réseau. Le tableau~\ref{tab:gas} donne les coûts relevés sur les transactions de notre élection réelle, à côté de ceux de la même élection rejouée en local.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{3.7cm}L{2.5cm}L{2.5cm}Y}
+\toprule
+\textbf{Action} & \textbf{Sepolia} & \textbf{En local} & \textbf{Qui paie, et combien de fois} \\
+\midrule
+Créer l'élection & 21,0 & 2,9 & Administrateur, une fois \\
+Publier une clé & 0,74 à 1,06 & 0,57 à 0,58 & Chaque scrutateur, une fois \\
+Inscrire un électeur & 0,83 à 1,06 & 0,55 à 0,56 & Agent, pour chaque électeur \\
+Valider la liste & 0,24 à 0,38 & 0,06 à 0,07 & Deux responsables, une fois \\
+Premier vote & 2,65 & 1,07 & Relayeur, une fois \\
+Chaque vote suivant & 0,98 & 0,78 & Relayeur, pour chaque vote \\
+Fermer le vote & 0,03 & 0,03 & Administrateur, une fois \\
+Déposer une part & 0,83 à 1,94 & 0,69 à 0,84 & Chaque scrutateur, une fois \\
+Publier le résultat & 0,91 & 0,29 & N'importe qui, une fois \\
+\midrule
+\textbf{Toute l'élection} & \textbf{46,0} & \textbf{17,6} & 8 inscrits et 7 votes \\
+\bottomrule
+\end{tabularx}
+\caption{Le coût de chaque action, en millions de gas : relevé sur Sepolia, puis mesuré en local avec une élection de même taille}
+\label{tab:gas}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{La création coûte le plus cher,} près de la moitié du total, car chaque élection est un nouveau contrat enregistré en entier sur la blockchain.
+  \item \textbf{Le premier vote coûte plus que les autres.} Il crée les cases qui gardent les totaux, alors que les suivants ne font que les mettre à jour.
+  \item \textbf{Le coût d'un vote ne dépend pas du nombre d'électeurs.} Du deuxième au septième, il varie de moins de 0,02\,\%. Le coût total, lui, augmente avec chaque vote.
+  \item \textbf{La preuve représente environ 60\,\% du coût d'un vote.} En local, avec cinq cases, un vote coûte 0,33 million de gas avec un faux vérificateur et 0,82 million avec le vrai.
+\end{itemize}
+
+\textbf{Pourquoi un tel écart avec le local ?} Une mise à jour d'Ethereum, nommée Glamsterdam, est active sur Sepolia depuis le 6 octobre 2026 \cite{glamsterdam}. Écrire dans une nouvelle case mémoire y coûte 97\,920 gas, au lieu de 20\,000 \cite{eip8037}. Notre blockchain locale applique encore les anciens prix. Les actions qui enregistrent beaucoup de données sont donc les plus touchées : créer une élection coûte sept fois plus cher. Fermer le vote, qui n'ajoute aucune donnée, coûte presque le même prix. Nous avons découvert cet écart en essayant de créer notre première élection en ligne : un test local ne remplace pas un essai sur un vrai réseau.
+
+Le prix en ETH dépend aussi du prix du gas, qui change sans cesse. À titre d'exemple, avec un prix de 1~gwei, un vote coûterait environ 0,001~ETH.
+
+\section{Bilan de sécurité}
+
+Le tableau~\ref{tab:bilan} résume, pour chaque menace, notre protection et le risque qui reste. Aucune protection n'est totale, et il nous semble important de le dire.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{3.5cm}YY}
+\toprule
+\textbf{Menace} & \textbf{Protection} & \textbf{Risque restant} \\
+\midrule
+Voter deux fois & Jeton unique par électeur et par élection & Une personne inscrite deux fois par l'agent aurait deux jetons \\
+Ajouter de faux électeurs & Liste publique, validée par 2 responsables sur 3 & L'agent et deux responsables complices \\
+Lire le vote de quelqu'un & Chiffrement, clé partagée en trois & Les trois scrutateurs ensemble ouvrent un vote, mais sans savoir de qui il vient \\
+Relier un électeur à son vote & Preuve ZK et envoi par le relayeur & L'hébergeur du relayeur voit l'adresse IP \\
+Modifier un vote & La preuve est liée au vote chiffré & Un site piraté pourrait changer le choix avant le chiffrement \\
+Fausser le résultat & Preuve de chaque part, contrôle du total par le contrat & Aucun connu, si les clés de preuve sont sûres \\
+Fabriquer une fausse preuve & Préparation des clés à trois & Les trois membres auraient dû garder leur hasard \\
+Fermer le vote trop tôt & L'action est publique et ne vient que de l'administrateur & Un électeur qui n'a pas encore voté perd sa voix \\
+Bloquer un vote & L'électeur peut appeler le contrat sans le relayeur & Il lui faudrait un compte et de l'ETH \\
+Bloquer le résultat & Tout le monde peut fermer un vote terminé et publier le résultat & Un scrutateur absent ou qui perd sa clé \\
+\bottomrule
+\end{tabularx}
+\caption{Les menaces, nos protections et les risques qui restent}
+\label{tab:bilan}
+\end{table}
+
+Ce bilan montre une chose : \textbf{les risques qui restent viennent surtout des personnes et de leurs appareils, et non des règles du vote}. Les calculs protègent ce qui se passe dans le système. Ils ne peuvent rien contre une carte d'identité mal vérifiée ou un ordinateur piraté. Le chapitre~\ref{chap:limites} revient sur ces limites et sur les façons de les réduire.
+
+% =====================================================================
+\chapter{Limites et perspectives}
+\label{chap:limites}
+% =====================================================================
+
+Votons remplit les objectifs que nous nous étions fixés, mais il reste un projet d'étude. Nous ne le proposerions pas aujourd'hui pour une élection officielle. Ce chapitre explique pourquoi, puis ce qu'il faudrait améliorer.
+
+\section{Limites}
+
+Le bilan de sécurité du chapitre précédent a déjà montré les risques qui restent. Nous revenons ici sur les plus importants, et nous y ajoutons ceux qui touchent à l'usage et au coût.
+
+\subsection{Les limites liées aux personnes}
+
+\textbf{La pression sur l'électeur.} C'est la limite de tout vote à distance. Dans un bureau de vote, l'isoloir garantit que l'électeur est seul. Chez lui, quelqu'un peut le forcer à voter sous ses yeux, ou lui acheter son vote. Aucun calcul de Votons ne l'empêche.
+
+\textbf{La qualité de la liste.} Le contrat reçoit des empreintes, et une empreinte ne dit rien de la personne. Si l'agent inscrit deux fois le même électeur avec deux secrets, les deux empreintes sont différentes et le contrat ne voit pas le doublon. De même, un agent et deux responsables complices peuvent faire entrer de faux électeurs.
+
+\begin{encadre}{Pourquoi ne pas publier l'empreinte de la CNIE seule ?}
+Le contrat pourrait alors repérer les doublons. Mais un numéro de CNIE est court : il suffirait de calculer l'empreinte de tous les numéros possibles pour retrouver qui est inscrit. En mélangeant la CNIE avec un long secret, nous protégeons la vie privée des électeurs. En échange, c'est à l'agent d'éviter les doublons.
+\end{encadre}
+
+\textbf{L'entente des scrutateurs.} Si les trois se mettent d'accord, ils peuvent ouvrir un vote chiffré avant la fin. Ils ne sauraient toujours pas à qui il appartient. Il faut donc choisir des personnes dont les intérêts s'opposent, par exemple un représentant de chaque liste.
+
+\subsection{Les limites liées aux fichiers et aux appareils}
+
+\textbf{Les fichiers perdus.} Personne ne garde de copie des secrets, ce qui est une force pour la vie privée et une faiblesse pour l'usage. Un électeur qui perd son fichier après la fermeture des inscriptions ne peut plus voter. Plus grave : si un seul scrutateur perd sa clé, \textbf{le résultat ne pourra jamais être publié}. Cela nous est arrivé pendant un essai local, et cette élection est restée bloquée.
+
+\textbf{Le site et l'ordinateur de l'électeur.} Le chiffrement se fait dans le navigateur. Un site piraté ou un virus pourrait donc changer le choix avant qu'il soit chiffré. Notre code est public, mais un électeur ne peut pas vérifier facilement que le site ouvert est bien celui-là.
+
+\subsection{Les limites techniques}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{3.7cm}Y}
+\toprule
+\textbf{Limite} & \textbf{Explication} \\
+\midrule
+Le coût & Un vote demande environ 1 million de gas. Pour 8\,192 votes, il en faudrait 8 milliards, soit 8~ETH avec un prix de 1~gwei \\
+La taille & 8\,192 électeurs et 9 candidats au plus. Changer ces nombres demande un nouveau circuit et une nouvelle préparation des clés \\
+Les petites élections & Le secret vient du nombre. Si tous les électeurs font le même choix, le résultat révèle le vote de chacun \\
+L'adresse IP & Elle n'apparaît pas sur la blockchain, mais l'hébergeur du relayeur peut la voir \\
+Les services extérieurs & Le site lit la blockchain à travers un service public gratuit, qui peut tomber en panne ou effacer les données anciennes \\
+Le secret à long terme & Les votes chiffrés restent publics pour toujours. Si un ordinateur quantique cassait un jour ce chiffrement, les choix seraient lisibles, sans les noms \\
+La sécurité des preuves & La courbe utilisée par Ethereum, BN254, est estimée à environ 100 bits de sécurité, moins que les 128 bits recommandés aujourd'hui \\
+L'absence d'audit & Aucun spécialiste extérieur n'a relu notre code. L'exemple suisse de l'introduction montre qu'une erreur dans une preuve est difficile à voir, même pour des professionnels \\
+\bottomrule
+\end{tabularx}
+\caption{Les limites techniques de Votons}
+\label{tab:limites}
+\end{table}
+
+\section{Perspectives}
+
+Nous avons classé les améliorations selon leur urgence. Les premières rendraient le système plus sûr à utiliser, les dernières demanderaient un vrai travail de recherche.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw=nuit,fill=porcelaine,rounded corners=2mm,text width=4.2cm,minimum height=3.2cm,align=center,font=\small},
+  f/.style={-{Stealth[length=2.2mm]},thick,nuit}]
+\node[b] (a) at (0,0) {\textbf{1. Court terme}\\\footnotesize rendre le système plus solide\\[0.6em]
+  \small Deux clés sur trois\\[0.25em]Plusieurs relayeurs\\[0.25em]Accès fiable à la blockchain};
+\node[b] (c) at (5.5,0) {\textbf{2. Moyen terme}\\\footnotesize aller vers de vraies élections\\[0.6em]
+  \small Audit par des spécialistes\\[0.25em]Réseau moins cher\\[0.25em]Vote depuis un téléphone};
+\node[b,fill=nuit,text=white] (d) at (11,0) {\textbf{3. Long terme}\\\footnotesize répondre aux limites de fond\\[0.6em]
+  \small Résister à la pression\\[0.25em]Carte d'identité numérique\\[0.25em]Résister au quantique};
+\draw[f] (a) -- (c); \draw[f] (c) -- (d);
+\end{tikzpicture}
+\caption{Les améliorations envisagées, de la plus urgente à la plus ambitieuse}
+\label{fig:perspectives}
+\end{figure}
+
+\subsection{À court terme : un système plus solide}
+
+\textbf{Deux clés sur trois.} C'est l'amélioration que nous ferions en premier. Il existe des façons de partager une clé pour que deux scrutateurs sur trois suffisent à ouvrir le total. La perte d'une clé ne bloquerait plus l'élection. Le prix à payer est clair : il suffirait aussi de deux scrutateurs complices, au lieu de trois, pour ouvrir un vote.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+ & \textbf{Trois clés sur trois} (actuel) & \textbf{Deux clés sur trois} \\
+\midrule
+Un scrutateur perd sa clé & Résultat bloqué & Résultat publié \\
+Deux scrutateurs s'entendent & Votes protégés & Votes lisibles \\
+\bottomrule
+\end{tabular}
+\caption{Ce que l'on gagne et ce que l'on perd en changeant le partage de la clé}
+\label{tab:seuil}
+\end{table}
+
+\textbf{Plusieurs relayeurs.} Avec des relayeurs tenus par des organisations différentes, un électeur refusé par l'un passerait par un autre. Le contrat le permet déjà, car il accepte un vote valide quel que soit son expéditeur. L'électeur pourrait aussi passer par un réseau comme Tor pour cacher son adresse IP.
+
+\textbf{Un accès fiable à la blockchain.} L'organisateur pourrait faire tourner son propre nœud Ethereum, qui garde tout l'historique. La vérification du comptage resterait alors possible des années après le vote.
+
+\subsection{À moyen terme : de vraies élections}
+
+\textbf{Un audit.} Avant tout usage réel, les circuits et les contrats doivent être relus par des spécialistes indépendants. La préparation des clés devrait aussi être refaite avec plus de participants, extérieurs au projet.
+
+\textbf{Un réseau moins cher.} Des réseaux dits de \emph{couche 2} regroupent de nombreuses transactions avant de les enregistrer sur Ethereum, ce qui réduit les frais. Nos contrats sont écrits en Solidity et pourraient y être déployés avec peu de changements.
+
+\textbf{Le vote sur téléphone.} Nos pages s'affichent déjà sur un petit écran, mais nous n'avons pas mesuré la création d'une preuve sur un téléphone. Il faudrait sans doute alléger le circuit ou créer une application dédiée.
+
+\subsection{À long terme : les limites de fond}
+
+\textbf{Résister à la pression.} Une piste est celle de MACI \cite{maci} : l'électeur peut changer son vote en secret, donc celui qui l'a forcé ou payé ne peut plus être sûr du résultat. Mais MACI confie le déchiffrement à un coordinateur. Réunir cette protection et notre clé partagée en trois serait un beau sujet de recherche.
+
+\textbf{Utiliser la carte d'identité numérique.} Si la carte de l'électeur pouvait signer une donnée, une preuve ZK montrerait que cette signature est valide, sans révéler l'identité. Le contrat pourrait alors refuser les doublons lui-même, et la liste dépendrait moins de l'agent.
+
+\textbf{Se préparer aux ordinateurs quantiques.} Il faudrait remplacer le chiffrement et les preuves par des versions conçues pour leur résister. Elles existent, mais elles sont aujourd'hui plus lourdes à calculer ou à vérifier dans un contrat.
+
+Aucune de ces pistes ne remet en cause l'idée de départ : chiffrer le vote, prouver qu'il est correct et laisser chacun vérifier le total.
+
+\chapitrelibre{Conclusion générale}
+
+Au début de ce projet, nous nous sommes posé une question : comment permettre à tous de vérifier le résultat d'une élection organisée sur une blockchain publique, sans que personne puisse savoir qui a voté pour qui ?
+
+Votons montre que les deux sont possibles en même temps, à condition de répartir la confiance. Le contrat fait respecter les règles, et personne ne peut les changer en cours d'élection. La preuve ZK-SNARK garantit que chaque vote vient d'un inscrit et qu'il est correct, sans révéler ni son auteur ni son choix. Le chiffrement permet d'additionner les votes sans les ouvrir, et il faut trois personnes pour déchiffrer le total. Chacun peut ensuite refaire le comptage.
+
+Nos trois engagements de départ ont été vérifiés par des essais. Une personne n'a qu'une voix : toutes les tentatives de double vote ont été refusées, même avec une nouvelle preuve. Le vote reste secret : seul le total est ouvert. Le résultat est vérifiable : nous avons recompté les votes de notre élection sur Sepolia à partir des seules données publiques, et retrouvé le résultat publié. Le site, le relayeur et les contrats sont aujourd'hui en ligne. L'électeur vote depuis son navigateur, sans wallet ni ETH, en une dizaine de secondes sur nos ordinateurs.
+
+Ce projet nous a aussi beaucoup appris. Nous avons compris qu'en sécurité, un test qui réussit ne suffit pas : c'est en essayant de tricher nous-mêmes que nous avons découvert à quoi servait vraiment chaque règle de nos circuits. Nous avons vu qu'un réseau réel réserve des surprises qu'aucun essai local ne montre, comme le coût de notre première élection sur Sepolia. Et nous avons mesuré l'importance de bien s'entendre, dès le départ, sur ce que les parties d'un système s'échangent : une seule donnée mal placée, et tous les votes sont refusés.
+
+Il reste du chemin avant une élection officielle. La pression sur l'électeur, la perte d'une clé ou un ordinateur piraté sont des problèmes que les calculs seuls ne règlent pas. Mais ils nous semblent être de bonnes questions pour la suite, car ils rappellent qu'un vote est d'abord une affaire de confiance entre des personnes.
+
+La technologie ne remplace pas cette confiance. Elle permet de ne plus la demander les yeux fermés : \textbf{voter en secret, et vérifier au grand jour}.
+
+% =====================================================================
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{Références}
+\renewcommand{\bibname}{Références}
+\begin{thebibliography}{99}
+\markboth{Références}{}
+\raggedright
+\bibitem{err} ERR News, \emph{Online voting: How Estonia counts, and secures, its electronic votes}, 2023. \url{https://news.err.ee/1608906230/research-education}
+\bibitem{suisse} University of Melbourne, \emph{Researchers find trapdoor in SwissVote election system}, mars 2019. \url{https://about.unimelb.edu.au/newsroom/news/2019/march/researchers-find-trapdoor-in-swissvote-election-system}
+\bibitem{helios} B. Adida, \emph{Helios: Web-based Open-Audit Voting}, 17th USENIX Security Symposium, p. 335-348, 2008. \url{https://www.usenix.org/conference/17th-usenix-security-symposium/helios-web-based-open-audit-voting}
+\bibitem{ovn} P. McCorry, S. F. Shahandashti et F. Hao, \emph{A Smart Contract for Boardroom Voting with Maximum Voter Privacy}, Financial Cryptography and Data Security, 2017. \url{https://eprint.iacr.org/2017/110}
+\bibitem{maci} Privacy and Scaling Explorations, \emph{MACI: Minimal Anti-Collusion Infrastructure}, documentation. \url{https://maci.pse.dev/docs/v1.2/workflow}
+\bibitem{groth} J. Groth, \emph{On the Size of Pairing-based Non-interactive Arguments}, EUROCRYPT 2016. \url{https://eprint.iacr.org/2016/260}
+\bibitem{poseidon} L. Grassi et al., \emph{Poseidon: A New Hash Function for Zero-Knowledge Proof Systems}, USENIX Security Symposium, 2021. \url{https://eprint.iacr.org/2019/458}
+\bibitem{babyjubjub} B. WhiteHat et al., \emph{ERC-2494: Baby Jubjub Elliptic Curve}, Ethereum. \url{https://eips.ethereum.org/EIPS/eip-2494}
+\bibitem{ppot} Privacy and Scaling Explorations, \emph{Perpetual Powers of Tau}. \url{https://github.com/privacy-scaling-explorations/perpetualpowersoftau}
+\bibitem{hardhat} Nomic Foundation, \emph{Hardhat}, documentation. \url{https://hardhat.org/docs}
+\bibitem{eip198} V. Buterin, \emph{EIP-198: Big integer modular exponentiation}, Ethereum. \url{https://eips.ethereum.org/EIPS/eip-198}
+\bibitem{glamsterdam} Ethereum Foundation, \emph{Glamsterdam Testnet Announcement}, 28 septembre 2026. \url{https://blog.ethereum.org/2026/09/17/glamsterdam-testnet-announcement}
+\bibitem{eip8037} M. Silva et al., \emph{EIP-8037: State Creation Gas Cost Increase}, Ethereum. \url{https://eips.ethereum.org/EIPS/eip-8037}
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+\captionsetup{list=no} % les tableaux des annexes ne sont pas dans la liste des tableaux
+\chapter{Formules principales}
+
+Cette annexe rassemble les formules exactes, utilisées à l'identique par les circuits, les contrats et le site.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.6cm}Y}
+\toprule
+\textbf{Notation} & \textbf{Signification} \\
+\midrule
+$p$ & Taille du corps de la courbe BN254. Tous les nombres d'un circuit sont plus petits que $p$ \\
+$G$ & Point de base de Baby Jubjub (\texttt{Base8} dans circomlib) \\
+$s$ & Secret de l'électeur, nombre au hasard de 31 octets \\
+$id$ & Numéro de l'élection, à partir de 1 \\
+$sk_k$, $PK_k$ & Clé secrète et clé publique du scrutateur $k$ \\
+$v_i$, $r_i$ & Contenu de la case $i$ (0 ou 1) et nombre au hasard utilisé pour la chiffrer \\
+$t_i$ & Nombre de voix de la case $i$ \\
+\bottomrule
+\end{tabularx}
+\caption{Les notations}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{5.6cm}Y}
+\toprule
+\textbf{Élément} & \textbf{Formule} \\
+\midrule
+Empreinte de la CNIE & $h = \text{Poseidon}(\text{CNIE})$ \\
+Code d'inscription & $e = \text{Poseidon}(s)$ \\
+Empreinte de l'électeur & $f = \text{Poseidon}(h, e)$ \\
+Nœud de l'arbre & $\text{Poseidon}(\text{gauche}, \text{droite})$ \\
+Jeton (nullifier) & $n = \text{Poseidon}(s, id)$ \\
+Clé publique d'un scrutateur & $PK_k = sk_k \cdot G$ \\
+Clé publique de l'élection & $PK = PK_1 + PK_2 + PK_3$ \\
+Case chiffrée & $A_i = r_i \cdot G \quad$ et $\quad B_i = v_i \cdot G + r_i \cdot PK$ \\
+Part de déchiffrement & $D_{k,i} = sk_k \cdot \sum A_i$ \\
+Total déchiffré & $t_i \cdot G = \sum B_i - D_{1,i} - D_{2,i} - D_{3,i}$ \\
+\bottomrule
+\end{tabularx}
+\caption{Les formules}
+\end{table}
+
+L'ordre compte : $\text{Poseidon}(a, b)$ et $\text{Poseidon}(b, a)$ donnent deux résultats différents. Le numéro de CNIE est d'abord mis en majuscules et sans espace, puis ses caractères sont lus comme un seul grand nombre.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.4cm}L{2.2cm}Y}
+\toprule
+\textbf{Circuit} & \textbf{Positions} & \textbf{Donnée publique} \\
+\midrule
+Vote & 0 & Racine de l'arbre \\
+ & 1 & Numéro de l'élection \\
+ & 2 & Nombre de cases utilisées \\
+ & 3 & Jeton (nullifier) \\
+ & 4 et 5 & Clé publique de l'élection \\
+ & 6 à 45 & Les 10 cases chiffrées, 4 nombres par case \\
+\midrule
+Déchiffrement & 0 et 1 & Clé publique du scrutateur \\
+ & 2 à 21 & Première moitié des 10 totaux chiffrés \\
+ & 22 à 41 & Les 10 parts de déchiffrement \\
+\bottomrule
+\end{tabularx}
+\caption{L'ordre des données publiques attendu par les contrats}
+\end{table}
+
+\chapter{Adresses et liens du projet}
+\label{chap:adresses}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{4cm}Y}
+\toprule
+\textbf{Élément} & \textbf{Lien} \\
+\midrule
+Site & \url{https://votons.vercel.app} \\
+Espace des officiels & \url{https://votons.vercel.app/officiels} \\
+Relayeur & \url{https://votons-relayeur.onrender.com} \\
+Code source & \url{https://github.com/IngenieurKonate/Votons} \\
+Vidéo de présentation & \url{https://youtu.be/Q1asQt196Ss} \\
+Diapositives & \url{https://www.canva.com/design/DAHeMpdFvIs/fynaGFE1bSTleyBjRwF-yw/view} \\
+\bottomrule
+\end{tabularx}
+\caption{Les liens du projet}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{4cm}Y}
+\toprule
+\textbf{Contrat, sur Sepolia} & \textbf{Adresse} \\
+\midrule
+ElectionFactory & \texttt{0xDD231062174d4fb4380917775DfCe423ad012f2A} \\
+VoteVerifier & \texttt{0x1A0D0260682647e0C198dE305c02127C0F6154D9} \\
+DecryptVerifier & \texttt{0x40d0728FF4CA104E215eAa0b3473B5cDECC3e32E} \\
+PoseidonT3 & \texttt{0x6Ec8fb9C9EbD9e96f2E2CD94ED16fAE20194640c} \\
+Élection n\textsuperscript{o} 1 & \texttt{0x9040caAD71CFeab7670C4a8bAC768105F4B31f61} \\
+\bottomrule
+\end{tabularx}
+\caption{Les contrats en ligne. Numéro du réseau Sepolia : 11155111}
+\end{table}
+
+Chaque adresse peut être consultée sur \url{https://sepolia.etherscan.io}. On y retrouve toutes les transactions de l'élection décrite dans la section~\ref{sec:sepolia}. Le résultat de cette élection est aussi visible sur le site, à l'adresse \url{https://votons.vercel.app/elections/1/resultat}.
+
+\chapter{Commandes d'installation et de test}
+
+Il faut d'abord installer Git, Node.js 24 et, pour les officiels, l'extension MetaMask.
+
+\textbf{Installer le projet}
+\begin{lstlisting}
+git clone https://github.com/IngenieurKonate/Votons.git
+cd Votons
+npm ci
+\end{lstlisting}
+
+\textbf{Tout démarrer en local}, sans Internet ni ETH. La blockchain, les contrats, le relayeur et le site se lancent ensemble, et le site s'ouvre sur \url{http://localhost:5173}. La seconde commande ajoute une élection de démonstration avec 20 inscrits et 19 votes.
+\begin{lstlisting}
+npm run votons
+npm run votons demo
+\end{lstlisting}
+
+\textbf{Lancer les tests}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{L{6.3cm}Y}
+\toprule
+\textbf{Commande} & \textbf{Ce qu'elle vérifie} \\
+\midrule
+\texttt{npm run circuits:test} & Les circuits. Il faut Circom 2.2.3 \\
+\texttt{node circuits/scripts/mutation.mjs} & Le test de mutation. Il faut Circom 2.2.3 \\
+\texttt{cd blockchain \&\& npx hardhat test} & Les contrats \\
+\texttt{npm run site:test} & Le site \\
+\texttt{npm run relayeur:test} & Le relayeur \\
+\texttt{npm run tests:complets} & Deux élections entières avec de vraies preuves, en 4 minutes environ \\
+\texttt{npm run circuits:verifier} & Les clés de preuve. Il faut Circom et le fichier public de la phase 1, dont le lien est dans le README \\
+\bottomrule
+\end{tabularx}
+\caption{Les commandes de test, à lancer depuis la racine du projet}
+\end{table}
+
+Un message \texttt{ERROR: 4 Error in template Decrypt} apparaît pendant les élections complètes. Il est attendu : le test essaie une fausse part, et le circuit la refuse.
+
+\chapter{Cérémonie des clés}
+\label{chap:ceremonie}
+
+La section~\ref{sec:ceremonie} explique pourquoi plusieurs personnes participent à la préparation des clés. Chaque contribution laisse une empreinte. La commande \texttt{npm run circuits:verifier} refait tout le calcul et doit retrouver exactement celles des deux tableaux suivants. Les contributions 2 à 4 sont celles des trois membres du groupe, faites le 21 décembre 2026.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{cL{1.6cm}Y}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Origine} & \textbf{Empreinte} \\
+\midrule
+1 & Essai & {\ttfamily\scriptsize 48bc07f0 ac7979fb 98f8ed0a b618fb14 ff001c19 e94a8775 a821f18c 7dac2b77\newline 5e1697fd f14b7382 87918279 4331f012 8ff04cc2 720c1f74 9789de74 591edc62} \\
+2 & Membre & {\ttfamily\scriptsize 5aad2e2b c926edf1 73657a02 d56b6e6c 08c0b1fd 80b36a5b 6f6c41d2 9bbeaea5\newline 117540cf 049f12ab 2e30125f d2e4651e 1dfc9476 6e206c5e d251d1d5 ad689b75} \\
+3 & Membre & {\ttfamily\scriptsize d1d29886 565b0799 339e501a 302f3185 36072849 b1719c5e 0bf3ead9 a20f56ce\newline c38cfd9e dfa978e6 c72821a1 cc91f885 64d10a0f cbeea30c 5eb886db 22962701} \\
+4 & Membre & {\ttfamily\scriptsize a031ab4e 190e7aa1 0cf92ac3 f24965f9 09c313bd f591d4b2 49ca0c7c de4f9b14\newline 9337f164 909c6fa5 304a7263 e231408a 1c164aa8 0ba1af8b c6138c57 159b14a4} \\
+\bottomrule
+\end{tabularx}
+\caption{Les contributions aux clés du circuit de vote}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{cL{1.6cm}Y}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Origine} & \textbf{Empreinte} \\
+\midrule
+1 & Essai & {\ttfamily\scriptsize 0a3de01b 9d7d4ec8 9f3c9c23 d925d280 a15c10a9 0ce397bd eccae2f3 5472a1b6\newline 713b488d d30ce400 ea81601a 2c64ebf5 a70e3c61 71348433 76112172 f9ce5da5} \\
+2 & Membre & {\ttfamily\scriptsize 18181f6c af322738 c06c5cf1 1f47cb4f ed6bb0c4 44979b80 4a4ebfe6 3117bec5\newline 279a6c5d 31f801ed e2d4ae4e cc2adbe6 f8e62743 e762ed5d 97e49288 1c172849} \\
+3 & Membre & {\ttfamily\scriptsize ebe88147 60cd3023 282c78f4 159aa5f7 3c86a4ab 1aa06516 60dbdaf8 b011605a\newline aff9b312 a652e17f dab300b2 764b9929 3e5bf52b 2bba9b3b e5d13739 0f82b4fe} \\
+4 & Membre & {\ttfamily\scriptsize 1266e28a 3954bf03 4565f4a8 6ed60a94 a4f6bf50 84b2e60d 16c8922a f90e45dc\newline 75e7712d 445ff9ec d17f64d6 c1388ee2 b42f5bd4 937e853b 0420f8bc 34ace49b} \\
+\bottomrule
+\end{tabularx}
+\caption{Les contributions aux clés du circuit de déchiffrement}
+\end{table}
+
+Lors du dernier contrôle, le 23 décembre 2026, les quatre vérifications ont réussi pour chaque circuit : la clé de preuve, la clé de vérification, le contrat vérificateur et le programme livré au site.
+
+\chapter{Liste des tests}
+
+Ce tableau donne le détail des 456 tests unitaires et des 9 tests d'intégration. Tous réussissent sur la version finale.
+
+\footnotesize\renewcommand{\arraystretch}{1.08}
+\begin{longtable}{L{4.6cm}cL{9.2cm}}
+\toprule
+\textbf{Famille} & \textbf{Tests} & \textbf{Ce qui est vérifié} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{Circuits} & \textbf{41} & \\*
+Circuit de vote & 27 & 4 cas honnêtes, 22 triches, et la stabilité du jeton \\
+Circuit de déchiffrement & 10 & 3 cas honnêtes, dont une élection sans vote, et 7 triches \\
+Valeurs de référence & 3 & Empreintes, arbre et chiffrement identiques partout \\
+Élection sans blockchain & 1 & 20 votes et 3 scrutateurs \\
+\midrule
+\textbf{Contrats} & \textbf{146} & \\*
+Calculs sur la courbe & 18 & Additions et multiplications comparées au JavaScript \\
+Arbre des inscrits & 12 & Racines et chemins identiques dans les deux langages \\
+Création & 32 & Paramètres acceptés et refusés, rôles tous différents \\
+Clés, inscriptions, validation & 35 & Preuve de clé, doublons, listes, liste pleine, deux validations sur trois \\
+Vote & 19 & Double vote, dates, fausse preuve, fermeture \\
+Dépouillement et résultat & 22 & Fausses parts, faux résultats, six étapes dans l'ordre \\
+Mise en ligne & 8 & Adresses livrées, faux vérificateurs refusés \\
+\midrule
+\textbf{Application web} & \textbf{235} & \\*
+Élections, étapes et dates & 54 & Données cohérentes à chaque étape, affichage des dates \\
+Formulaire de création & 25 & Champs vides, dates, candidats, adresses, fichier des officiels \\
+Photos des candidats & 21 & Formats, cadrage, initiales sans photo \\
+Contrat simulé & 20 & Une élection complète avec les données d'exemple \\
+Calculs et empreintes & 18 & CNIE, secrets, chiffrement, addition de votes \\
+Inscription & 18 & Codes lus, listes, fichier secret refusé \\
+Messages d'erreur & 17 & Une phrase claire pour chaque erreur du contrat \\
+Résultat et recomptage & 16 & Pourcentages, égalité, et 7 fraudes détectées \\
+MetaMask & 14 & Connexion, changement de compte et de réseau \\
+Rôles et actions & 13 & La bonne action, pour le bon compte, au bon moment \\
+Fichiers des utilisateurs & 12 & Fichier abîmé ou d'une autre élection refusé \\
+Relecture des anciens votes & 5 & Refus du service, panne, aucun vote perdu ou doublé \\
+Création de la preuve & 2 & Panne pendant le calcul, puis nouvel essai \\
+\midrule
+\textbf{Relayeur} & \textbf{34} & \\*
+Forme de la demande & 17 & 14 demandes mal écrites refusées \\
+Réponses du serveur & 10 & Accepté, refusé, en panne, et aucune trace gardée \\
+Envoi au contrat & 7 & 10 votes simultanés, double envoi, manque d'ETH, réseau coupé \\
+\midrule
+\textbf{Intégration} & \textbf{9} & \\*
+Élection à 3 électeurs & 5 & Une triche essayée à chaque étape \\
+Élection de Tétouan & 4 & 20 électeurs, double vote refusé, résultat juste \\
+\end{longtable}
+\normalsize\renewcommand{\arraystretch}{1.3}
+
+\end{document}
