@@ -10,8 +10,9 @@ import { NOMS_ETAPES } from "../services/etapes";
 let dejaOuverte = false;
 
 export default function Accueil() {
-  const { donnees: elections, erreur } = useElections();
   const [ouverte, setOuverte] = useState(dejaOuverte);
+  // Lue une fois dès l'accueil, pour s'ouvrir sans attendre. Puis suivie seulement si elle est ouverte
+  const { donnees: elections, erreur, reessayer } = useElections(ouverte);
   const [aMontrer, setAMontrer] = useState(false); // vrai juste après un clic
   const [fermeture, setFermeture] = useState(false); // la liste rentre dans le bouton
   const liste = useRef(null);
@@ -35,7 +36,7 @@ export default function Accueil() {
   }
 
   // Après le clic, la page descend si la liste dépasse le bas de l'écran. Une seule fois :
-  // la liste est relue toutes les 4 secondes, et la page ne doit pas bouger toute seule.
+  // la liste est relue régulièrement, et la page ne doit pas bouger toute seule.
   useEffect(() => {
     if (!aMontrer || !elections) return;
     liste.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -78,7 +79,7 @@ export default function Accueil() {
         aria-label="Les élections"
         hidden={!ouverte}
       >
-        {erreur && <MessageErreur code={erreur} />}
+        {erreur && <MessageErreur code={erreur} reessayer={reessayer} />}
         {!elections && !erreur && <Chargement>Chargement des élections</Chargement>}
         {elections?.length === 0 && <p>Aucune élection pour le moment.</p>}
         {elections?.length > 0 && (

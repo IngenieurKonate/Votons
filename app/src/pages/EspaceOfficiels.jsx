@@ -28,9 +28,9 @@ export default function EspaceOfficiels() {
 
 function MesElections() {
   const { mode, compte } = useSession();
-  const { donnees: elections, erreur } = useElections();
+  const { donnees: elections, erreur, reessayer } = useElections();
 
-  if (erreur) return <MessageErreur code={erreur} />;
+  if (erreur) return <MessageErreur code={erreur} reessayer={reessayer} />;
   if (!elections) return <Chargement>Chargement de vos élections</Chargement>;
 
   // En mode essai, on peut prendre tous les rôles : on montre toutes les élections

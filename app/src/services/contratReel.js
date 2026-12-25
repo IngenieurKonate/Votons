@@ -1,12 +1,13 @@
 // Les vrais contrats (contrat_interface.md, partie 6), avec les mêmes fonctions que contratFictif.js.
 // Les lectures passent par le réseau choisi dans app/.env. Les écritures sont signées par MetaMask,
 // ou en local par les comptes de test de Hardhat (mode « Compte d'essai »).
-import { BrowserProvider, Contract, getAddress, isError, JsonRpcProvider } from "ethers";
+import { BrowserProvider, Contract, FetchRequest, getAddress, Interface, isError, JsonRpcProvider } from "ethers";
 import adresses from "../../../shared/contracts/adresses.json";
 import FICHIER_ELECTION from "../../../shared/contracts/Election.json";
 import FICHIER_FACTORY from "../../../shared/contracts/ElectionFactory.json";
 import { fournisseurMetaMask, lireSession } from "./compte";
 import { lireHistorique, reessayer } from "./historique";
+import { creerInterroger, estNommee, LIMITE } from "./lecture";
 import { LOCAL, RESEAU_VOULU, RESEAUX } from "./reseaux";
 
 export const FACTORY = adresses[RESEAU_VOULU]?.ElectionFactory;
@@ -23,12 +24,23 @@ export const COMPTES_LOCAUX = [
   "0x14dC79964da2C08b23698B3D3cc7Ca32193d9955",
 ];
 
-const RPC = import.meta.env.VITE_RPC || RESEAUX[RESEAU_VOULU].ajout.rpcUrls[0];
+const { ajout, historique, lecturesGroupees, relecture, secours } = RESEAUX[RESEAU_VOULU];
+const RPC = import.meta.env.VITE_RPC || ajout.rpcUrls[0];
 const RELAYEUR = (import.meta.env.VITE_RELAYEUR || "http://localhost:3001").replace(/\/$/, "");
 
-const lecteur = new JsonRpcProvider(RPC, RESEAU_VOULU, { staticNetwork: true });
+// Sans ces réglages, ethers insiste jusqu'à 5 minutes auprès d'un service qui ne répond pas
+function acces(url, options) {
+  const demande = new FetchRequest(url);
+  demande.timeout = LIMITE;
+  demande.setThrottleParams({ maxAttempts: 3 });
+  return new JsonRpcProvider(demande, RESEAU_VOULU, { staticNetwork: true, ...options });
+}
+
+const lecteur = acces(RPC);
 // Les anciens événements viennent d'un service qui les garde tous (reseaux.js), une demande à la fois
-const archives = new JsonRpcProvider(RESEAUX[RESEAU_VOULU].historique ?? RPC, RESEAU_VOULU, { staticNetwork: true, batchMaxCount: 1 });
+const archives = acces(historique ?? RPC, { batchMaxCount: 1 });
+// Fait une lecture auprès de PublicNode, ou du service de secours s'il ne répond pas
+const interroger = creerInterroger(secours ? [lecteur, acces(secours, { batchMaxCount: 3 })] : [lecteur]);
 const factory = FACTORY && new Contract(FACTORY, FICHIER_FACTORY.abi, lecteur);
 const contrat = (adresse, qui = lecteur) => new Contract(adresse, FICHIER_ELECTION.abi, qui);
 
@@ -36,30 +48,49 @@ const contrat = (adresse, qui = lecteur) => new Contract(adresse, FICHIER_ELECTI
 
 const abonnes = new Set();
 let minuterie = null;
-const prevenir = () => abonnes.forEach((f) => f());
+const prevenir = (raison) => abonnes.forEach((f) => f(raison));
 
-// Les autres officiels agissent aussi : tant qu'une page écoute, on relit toutes les 4 secondes
+// Après notre propre action, le service qui lit peut avoir un bloc de retard : on relit trois fois
+const relireApresAction = () => [0, 2000, 5000].forEach((attente) => setTimeout(prevenir, attente));
+
+// Les autres officiels agissent aussi : tant qu'une page écoute, on relit régulièrement (reseaux.js).
+// Un onglet caché ne lit rien. Il relit dès qu'on y revient.
+const relire = () => document.hidden || prevenir({ minuterie: true });
+
 export function ecouter(f) {
   abonnes.add(f);
-  minuterie ??= setInterval(prevenir, 4000);
+  if (minuterie === null) {
+    minuterie = setInterval(relire, relecture);
+    document.addEventListener("visibilitychange", relire);
+  }
   return () => {
     abonnes.delete(f);
     if (abonnes.size === 0) {
       clearInterval(minuterie);
       minuterie = null;
+      document.removeEventListener("visibilitychange", relire);
     }
   };
 }
 
 // ---------------------------------------------------------------- erreurs
 
+const INTERFACES = [FICHIER_ELECTION, FICHIER_FACTORY].map(({ abi }) => new Interface(abi));
+
+// Un refus du contrat avant l'envoi d'une transaction : ethers donne son code, sans le traduire
+const nomDuRefus = ({ data }) =>
+  typeof data === "string" && data.length >= 10
+    ? INTERFACES.map((i) => i.parseError(data)?.name).find((nom) => nom && nom !== "Error" && nom !== "Panic")
+    : undefined;
+
 // Transforme une erreur d'ethers en nom d'erreur de Votons (partie 6.7)
-function traduire(erreur) {
-  if (erreur.revert?.name) return new Error(erreur.revert.name);
+export function traduire(erreur) {
+  const refus = erreur.revert?.name ?? nomDuRefus(erreur);
+  if (refus) return new Error(refus);
   if (isError(erreur, "ACTION_REJECTED")) return new Error("DemandeRefusee");
   // 4100 : MetaMask n'a pas autorisé ce compte, ou ce réseau, pour notre site
   if ((erreur.error ?? erreur.info?.error)?.code === 4100) return new Error("MetaMaskNonAutorise", { cause: erreur });
-  if (erreur.message && !erreur.code && /^[A-Z][A-Za-z]+$/.test(erreur.message)) return erreur; // déjà traduite
+  if (estNommee(erreur)) return erreur; // déjà traduite
   // La blockchain locale a redémarré, mais MetaMask continue avec ses anciens numéros de transaction
   const details = [erreur.message, erreur.error?.message, erreur.error?.data?.message, erreur.info?.error?.message].join(" ");
   if (/nonce too (high|low)/i.test(details)) return new Error("MetaMaskHistorique", { cause: erreur });
@@ -85,72 +116,137 @@ async function lire(action) {
 const texte = (valeur) => (Array.isArray(valeur) ? valeur.map(texte) : String(valeur));
 const memoireAdresses = new Map(); // numéro -> adresse, qui ne change jamais
 
-async function adresseElection(id) {
+async function adresseElection(id, l) {
   const numero = Number(id);
   if (!Number.isInteger(numero) || numero < 1 || String(id).trim() === "") throw new Error("ElectionInconnue");
   if (!memoireAdresses.has(numero)) {
-    if (numero > Number(await factory.nombreElections())) throw new Error("ElectionInconnue");
-    memoireAdresses.set(numero, await factory.elections(numero));
+    const f = factory.connect(l);
+    if (numero > Number(await f.nombreElections())) throw new Error("ElectionInconnue");
+    memoireAdresses.set(numero, await f.elections(numero));
   }
   return memoireAdresses.get(numero);
 }
 
-export const lireElection = (id) =>
-  lire(async () => {
-    const adresse = await adresseElection(id);
-    const e = contrat(adresse);
-    const [numero, nom, admin, agent, candidats, responsables, scrutateurs, nbCases, debutVote, finVote, etape,
-      feuilles, clePublique, nombreVotes, totaux] = await Promise.all([
-      e.id(), e.nom(), e.admin(), e.agent(), e.candidats(), e.responsables(), e.scrutateurs(), e.nbCases(),
-      e.debutVote(), e.finVote(), e.etape(), e.feuilles(), e.clePublique(), e.nombreVotes(), e.totauxChiffres(),
-    ]);
-    // ethers renvoie des « Result » : on les change en listes simples, que les pages connaissent
-    const [listeResponsables, listeScrutateurs] = [[...responsables], [...scrutateurs]];
-    const [cles, valides, parts, resultat] = await Promise.all([
-      Promise.all(scrutateurs.map((s) => e.clePubliqueDe(s))),
-      Promise.all(responsables.map((r) => e.aValide(r))),
-      Promise.all(scrutateurs.map((s) => e.aDeposePart(s))),
-      Number(etape) === 5 ? e.resultat() : null,
-    ]);
-    const publiees = Object.fromEntries(
-      listeScrutateurs.map((s, i) => [s, texte(cles[i])]).filter(([, pk]) => pk.some((n) => n !== "0")),
+const GROUPE = ["function aggregate3((address cible, bool echecPermis, bytes appel)[]) view returns ((bool reussi, bytes reponse)[])"];
+
+// Pose des questions à une ou plusieurs élections : [{ adresse, questions: [[fonction, ...paramètres]] }].
+// Rend une liste de réponses par élection. Sur Sepolia, tout part en une seule demande.
+async function demander(l, demandes) {
+  // La blockchain locale n'a pas ce contrat : on y pose les questions une par une
+  if (!lecturesGroupees)
+    return Promise.all(
+      demandes.map(({ adresse, questions }) =>
+        Promise.all(questions.map(([nom, ...parametres]) => contrat(adresse, l)[nom](...parametres))),
+      ),
     );
-    return {
-      id: Number(numero),
-      adresse,
-      nom,
-      admin,
-      agent,
-      candidats: [...candidats],
-      responsables: listeResponsables,
-      scrutateurs: listeScrutateurs,
-      nbCases: Number(nbCases),
-      debutVote: Number(debutVote),
-      finVote: Number(finVote),
-      etape: Number(etape),
-      feuilles: texte([...feuilles]),
-      cles: publiees,
-      nombreCles: Object.keys(publiees).length,
-      clePublique: texte(clePublique),
-      valides: listeResponsables.filter((_, i) => valides[i]),
-      nombreValidations: valides.filter(Boolean).length,
-      nombreInscrits: feuilles.length,
-      nombreVotes: Number(nombreVotes),
-      totaux: texte(totaux),
-      // Le contrat dit seulement qui a déposé sa part : c'est ce dont les pages ont besoin
-      parts: Object.fromEntries(listeScrutateurs.filter((_, i) => parts[i]).map((s) => [s, true])),
-      resultat: resultat && [...resultat].map(Number),
-    };
-  });
+  const [abi] = INTERFACES;
+  const appels = demandes.flatMap(({ adresse, questions }) =>
+    questions.map(([nom, ...parametres]) => [adresse, false, abi.encodeFunctionData(nom, parametres)]),
+  );
+  try {
+    const reponses = [...(await new Contract(lecturesGroupees, GROUPE, l).aggregate3(appels))];
+    return demandes.map(({ questions }) =>
+      questions.map(([nom]) => abi.decodeFunctionResult(nom, reponses.shift().reponse)[0]),
+    );
+  } catch (erreur) {
+    // De très grandes élections peuvent dépasser la taille d'une demande : on les lit alors une par une
+    if (demandes.length === 1 || !isError(erreur, "CALL_EXCEPTION")) throw erreur;
+    return (await Promise.all(demandes.map((demande) => demander(l, [demande])))).flat();
+  }
+}
+
+const memoireFixe = new Map(); // adresse -> ce qui est écrit à la création, et ne change jamais
+const FIXES = ["id", "nom", "admin", "agent", "candidats", "responsables", "scrutateurs", "nbCases", "debutVote", "finVote"];
+
+async function lireFixes(l, liste) {
+  const nouvelles = liste.filter((adresse) => !memoireFixe.has(adresse));
+  if (nouvelles.length > 0) {
+    const reponses = await demander(l, nouvelles.map((adresse) => ({ adresse, questions: FIXES.map((nom) => [nom]) })));
+    nouvelles.forEach((adresse, i) => {
+      const [id, nom, admin, agent, candidats, responsables, scrutateurs, nbCases, debutVote, finVote] = reponses[i];
+      // ethers renvoie des « Result » : on les change en listes simples, que les pages connaissent
+      memoireFixe.set(adresse, {
+        id: Number(id),
+        adresse,
+        nom,
+        admin,
+        agent,
+        candidats: [...candidats],
+        responsables: [...responsables],
+        scrutateurs: [...scrutateurs],
+        nbCases: Number(nbCases),
+        debutVote: Number(debutVote),
+        finVote: Number(finVote),
+      });
+    });
+  }
+  return liste.map((adresse) => memoireFixe.get(adresse));
+}
+
+// Ce qui change pendant une élection
+const questionsDuMoment = ({ adresse, responsables, scrutateurs }) => ({
+  adresse,
+  questions: [
+    ["etape"], ["feuilles"], ["clePublique"], ["nombreVotes"], ["totauxChiffres"], ["resultat"],
+    ...scrutateurs.map((s) => ["clePubliqueDe", s]),
+    ...scrutateurs.map((s) => ["aDeposePart", s]),
+    ...responsables.map((r) => ["aValide", r]),
+  ],
+});
+
+function assembler(fixe, [etape, feuilles, clePublique, nombreVotes, totaux, resultat, ...suite]) {
+  const { responsables, scrutateurs } = fixe;
+  const cles = suite.slice(0, scrutateurs.length);
+  const parts = suite.slice(scrutateurs.length, 2 * scrutateurs.length);
+  const valides = suite.slice(2 * scrutateurs.length);
+  const publiees = Object.fromEntries(
+    scrutateurs.map((s, i) => [s, texte(cles[i])]).filter(([, pk]) => pk.some((n) => n !== "0")),
+  );
+  return {
+    ...fixe,
+    etape: Number(etape),
+    feuilles: texte([...feuilles]),
+    cles: publiees,
+    nombreCles: Object.keys(publiees).length,
+    clePublique: texte(clePublique),
+    valides: responsables.filter((_, i) => valides[i]),
+    nombreValidations: valides.filter(Boolean).length,
+    nombreInscrits: feuilles.length,
+    nombreVotes: Number(nombreVotes),
+    totaux: texte(totaux),
+    // Le contrat dit seulement qui a déposé sa part : c'est ce dont les pages ont besoin
+    parts: Object.fromEntries(scrutateurs.filter((_, i) => parts[i]).map((s) => [s, true])),
+    resultat: Number(etape) === 5 ? [...resultat].map(Number) : null,
+  };
+}
+
+async function lireLesElections(l, liste) {
+  if (liste.length === 0) return [];
+  const fixes = await lireFixes(l, liste);
+  const reponses = await demander(l, fixes.map(questionsDuMoment));
+  return fixes.map((fixe, i) => assembler(fixe, reponses[i]));
+}
+
+export const lireElection = (id) =>
+  lire(() => interroger(async (l) => (await lireLesElections(l, [await adresseElection(id, l)]))[0]));
 
 export const listerElections = () =>
-  lire(async () => {
-    const nombre = Number(await factory.nombreElections());
-    return Promise.all(Array.from({ length: nombre }, (_, i) => lireElection(i + 1)));
-  });
+  lire(() =>
+    interroger(async (l) => {
+      const f = factory.connect(l);
+      const nombre = Number(await f.nombreElections());
+      const liste = await Promise.all(
+        Array.from({ length: nombre }, async (_, i) => {
+          if (!memoireAdresses.has(i + 1)) memoireAdresses.set(i + 1, await f.elections(i + 1));
+          return memoireAdresses.get(i + 1);
+        }),
+      );
+      return lireLesElections(l, liste);
+    }),
+  );
 
 export const totauxDechiffres = (id) =>
-  lire(async () => texte(await contrat(await adresseElection(id)).totauxDechiffres()));
+  lire(() => interroger(async (l) => texte(await contrat(await adresseElection(id, l), l).totauxDechiffres())));
 
 // ---------------------------------------------------------------- vérifications publiques
 
@@ -205,7 +301,7 @@ const memoireDates = new Map(); // bloc -> date, qui ne change jamais
 
 export const lireDateBloc = (bloc) => {
   if (!memoireDates.has(bloc)) {
-    const lecture = lire(async () => (await lecteur.getBlock(bloc)).timestamp);
+    const lecture = lire(async () => interroger(async (l) => (await l.getBlock(bloc)).timestamp));
     lecture.catch(() => memoireDates.delete(bloc)); // une panne ne doit pas rester en mémoire
     memoireDates.set(bloc, lecture);
   }
@@ -216,14 +312,20 @@ export const lireDateBloc = (bloc) => {
 export const chercherVote = (numero) =>
   lire(async () => {
     if (!/^0x[0-9a-f]{64}$/i.test(numero)) throw new Error("RecuInvalide");
-    const recu = await lecteur.getTransactionReceipt(numero);
+    // PublicNode oublie aussi les anciens reçus : on demande alors au service qui garde tout
+    const recu =
+      (await interroger((l) => l.getTransactionReceipt(numero))) ??
+      (await reessayer(() => archives.getTransactionReceipt(numero)));
     if (!recu) throw new Error("RecuIntrouvable");
     for (const log of recu.logs) {
       const e = contrat(log.address);
       // N'importe quel contrat peut écrire un faux « VoteAccepte » : on accepte seulement les nôtres
-      if (e.interface.parseLog(log)?.name !== "VoteAccepte" || !(await factory.estElection(log.address))) continue;
-      const [id, nom, bloc] = await Promise.all([e.id(), e.nom(), lecteur.getBlock(recu.blockNumber)]);
-      return { idElection: Number(id), nomElection: nom, bloc: recu.blockNumber, date: bloc.timestamp };
+      if (e.interface.parseLog(log)?.name !== "VoteAccepte" || !(await interroger((l) => factory.connect(l).estElection(log.address)))) continue;
+      const [[{ id, nom }], date] = await Promise.all([
+        interroger((l) => lireFixes(l, [log.address])),
+        lireDateBloc(recu.blockNumber),
+      ]);
+      return { idElection: id, nomElection: nom, bloc: recu.blockNumber, date };
     }
     throw new Error("PasUnVote");
   });
@@ -244,17 +346,20 @@ const ecrire = (action) =>
   lire(async () => {
     const transaction = await action(await signataire());
     const recu = await transaction.wait();
-    prevenir();
+    relireApresAction();
     return { transaction: transaction.hash, recu };
   });
 
 const agir = (id, fonction, ...parametres) =>
-  ecrire(async (qui) => contrat(await adresseElection(id), qui)[fonction](...parametres));
+  ecrire(async (qui) =>
+    contrat(await interroger((l) => adresseElection(id, l)), qui)[fonction](...parametres));
 
 export async function creerElection(parametres) {
   const { transaction, recu } = await ecrire((qui) => factory.connect(qui).creerElection(parametres));
   const annonce = recu.logs.map((log) => factory.interface.parseLog(log)).find((l) => l?.name === "ElectionCreee");
-  return { id: Number(annonce.args.id), transaction };
+  const id = Number(annonce.args.id);
+  memoireAdresses.set(id, annonce.args.adresse); // la page de l'élection s'ouvre sans la rechercher
+  return { id, transaction };
 }
 
 export const publierCle = (id, pk, preuve) => agir(id, "publierCle", pk, preuve);
@@ -281,6 +386,15 @@ export async function envoyerVote(election, { preuve, nullifier, bulletin }) {
   }
   const corps = await reponse.json().catch(() => ({}));
   if (!reponse.ok) throw new Error(corps.erreur ?? "ReseauIndisponible");
-  prevenir();
+  relireApresAction();
   return { transaction: corps.transaction };
+}
+
+// L'offre gratuite de Render endort le relayeur après 15 minutes sans visite. Le site le réveille dès
+// son ouverture, puis le garde éveillé tant que l'onglet est visible : le premier vote n'attend pas.
+export function garderRelayeurEveille() {
+  const reveiller = () => document.hidden || fetch(RELAYEUR, { mode: "no-cors" }).catch(() => {});
+  reveiller();
+  setInterval(reveiller, 10 * 60_000);
+  document.addEventListener("visibilitychange", reveiller);
 }

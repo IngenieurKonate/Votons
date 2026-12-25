@@ -8,12 +8,12 @@ import MessageErreur from "./MessageErreur";
 // Les pages récupèrent l'élection avec useOutletContext().
 export default function CadreElection({ officiels = false }) {
   const { id } = useParams();
-  const { donnees: election, erreur } = useElection(id);
+  const { donnees: election, erreur, reessayer } = useElection(id);
 
   if (erreur) {
     return (
       <div className="pile">
-        <MessageErreur code={erreur} />
+        <MessageErreur code={erreur} reessayer={reessayer} />
         <Link to={officiels ? "/officiels" : "/"}>Voir toutes les élections</Link>
       </div>
     );

@@ -308,6 +308,10 @@ a {
   border: 2px solid var(--succes);
 }
 
+.message-action {
+  margin-top: 0.75rem;
+}
+
 .message strong {
   display: block;
 }

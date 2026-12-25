@@ -1,10 +1,11 @@
 // Seul point d'accès aux élections pour les pages.
 // Par défaut, les vrais contrats du réseau choisi dans app/.env (VITE_RESEAU).
 // Le contrat fictif sert aux tests, ou quand app/.env contient VITE_DONNEES=fictives.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { calculerParts } from "./calculs";
 import * as fictif from "./contratFictif";
 import * as reel from "./contratReel";
+import { creerSuivi, etatSuivant } from "./lecture";
 import { prouverCle, prouverParts, prouverVote } from "./preuves";
 import { LOCAL, RESEAU_VOULU } from "./reseaux";
 
@@ -68,30 +69,35 @@ export const creerPreuveVote = (entree) =>
 export const envoyerVote = (election, vote) =>
   DONNEES_FICTIVES ? fictif.envoyerVote(election.id, vote) : reel.envoyerVote(election, vote);
 
-// Augmente à chaque changement, pour relire les données affichées
-let version = 0;
-ecouter(() => version++);
+// Le relayeur en ligne s'endort (contratReel.js). En local, il tourne déjà.
+if (!DONNEES_FICTIVES && RESEAU_VOULU !== LOCAL && typeof window !== "undefined") reel.garderRelayeurEveille();
 
-// Lance une lecture et suit son état : { donnees, erreur }, tous deux vides pendant l'attente.
-function useLecture(lire, cle) {
+// Lance une lecture et suit son état : { donnees, erreur, reessayer }. `donnees` et `erreur` sont vides
+// pendant l'attente. `suivre` : relire tant que la page est ouverte, pour voir les actions des autres.
+function useLecture(lire, cle, suivre = true) {
   const [etat, setEtat] = useState({ cle });
-  const versionLue = useSyncExternalStore(ecouter, () => version);
+  const suivi = useRef(null);
 
   useEffect(() => {
-    let actif = true;
-    lire().then(
-      (donnees) => actif && setEtat({ cle, donnees }),
-      (erreur) => actif && setEtat({ cle, erreur: erreur.message }),
-    );
-    return () => {
-      actif = false;
-    };
-    // `cle` et `versionLue` suffisent à savoir s'il faut relire
-  }, [cle, versionLue]);
+    suivi.current = creerSuivi(lire, (lu) => setEtat((avant) => etatSuivant(avant, cle, lu)));
+    return suivi.current.arreter;
+    // `cle` suffit à savoir s'il faut une autre lecture
+  }, [cle]);
+
+  useEffect(() => {
+    const { demander } = suivi.current;
+    demander({ minuterie: true });
+    return suivre ? ecouter(demander) : undefined;
+  }, [cle, suivre]);
+
+  function reessayer() {
+    setEtat({ cle });
+    suivi.current.demander();
+  }
 
   // Pendant un changement d'élection, on n'affiche pas l'ancienne
-  return etat.cle === cle ? etat : {};
+  return etat.cle === cle ? { ...etat, reessayer } : { reessayer };
 }
 
-export const useElections = () => useLecture(listerElections, "toutes");
+export const useElections = (suivre) => useLecture(listerElections, "toutes", suivre);
 export const useElection = (id) => useLecture(() => lireElection(id), id);
